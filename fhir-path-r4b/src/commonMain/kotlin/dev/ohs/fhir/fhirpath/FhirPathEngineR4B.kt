@@ -17,7 +17,10 @@
 package dev.ohs.fhir.fhirpath
 
 import dev.ohs.fhir.fhirpath.model.FhirR4BModelNavigator
+import dev.ohs.fhir.fhirpath.terminology.TerminologyService
+import dev.ohs.fhir.fhirpath.terminology.ValueSetTerminologyService
 import dev.ohs.fhir.fhirpath.types.FhirR4BTypeResolver
+import dev.ohs.fhir.model.r4b.ValueSet
 
 fun FhirPathEngine.Companion.forR4B(block: FhirPathEngine.Config.() -> Unit = {}): FhirPathEngine {
   return FhirPathEngine(
@@ -26,3 +29,7 @@ fun FhirPathEngine.Companion.forR4B(block: FhirPathEngine.Config.() -> Unit = {}
     config = FhirPathEngine.Config().apply(block),
   )
 }
+
+/** Returns a [TerminologyService] that answers from the given value sets. */
+fun TerminologyService.Companion.forR4B(valueSets: Collection<ValueSet>): TerminologyService =
+  ValueSetTerminologyService(valueSets, FhirR4BModelNavigator)
