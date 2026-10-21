@@ -48,6 +48,13 @@ class ConversionTest {
     )
 
   @Test
+  fun `toInteger on Long value below Int range`() =
+    assertEquals(
+      emptyList(),
+      fhirPathEngine.evaluateExpression("toInteger()", -3000000000L).toList(),
+    )
+
+  @Test
   fun `toInteger on String value`() =
     assertEquals(listOf(42), fhirPathEngine.evaluateExpression("'42'.toInteger()", null).toList())
 
@@ -99,6 +106,13 @@ class ConversionTest {
     assertEquals(
       listOf(false),
       fhirPathEngine.evaluateExpression("convertsToInteger()", 3000000000L).toList(),
+    )
+
+  @Test
+  fun `convertsToInteger on Long value below Int range`() =
+    assertEquals(
+      listOf(false),
+      fhirPathEngine.evaluateExpression("convertsToInteger()", -3000000000L).toList(),
     )
 
   @Test
@@ -359,10 +373,24 @@ class ConversionTest {
   }
 
   @Test
-  fun `toDecimal on signed String value`() =
+  fun `toDecimal on negatively signed String value`() =
     assertEquals(
       listOf(FhirPathDecimal.fromString("-123.45")),
       fhirPathEngine.evaluateExpression("'-123.45'.toDecimal()", null).toList(),
+    )
+
+  @Test
+  fun `toDecimal on positively signed String value`() =
+    assertEquals(
+      listOf(FhirPathDecimal.fromString("123.45")),
+      fhirPathEngine.evaluateExpression("'+123.45'.toDecimal()", null).toList(),
+    )
+
+  @Test
+  fun `toDecimal on integer String value`() =
+    assertEquals(
+      listOf(FhirPathDecimal.fromInt(42)),
+      fhirPathEngine.evaluateExpression("'42'.toDecimal()", null).toList(),
     )
 
   @Test
@@ -382,6 +410,14 @@ class ConversionTest {
       emptyList(),
       fhirPathEngine.evaluateExpression("'1.2.3'.toDecimal()", null).toList(),
     )
+
+  @Test
+  fun `toDecimal on invalid String value with leading decimal point`() =
+    assertEquals(emptyList(), fhirPathEngine.evaluateExpression("'.5'.toDecimal()", null).toList())
+
+  @Test
+  fun `toDecimal on invalid String value with trailing decimal point`() =
+    assertEquals(emptyList(), fhirPathEngine.evaluateExpression("'5.'.toDecimal()", null).toList())
 
   @Test
   fun `toDecimal on incompatible type`() =
@@ -433,6 +469,27 @@ class ConversionTest {
     )
 
   @Test
+  fun `convertsToDecimal on negatively signed String value`() =
+    assertEquals(
+      listOf(true),
+      fhirPathEngine.evaluateExpression("'-123.45'.convertsToDecimal()", null).toList(),
+    )
+
+  @Test
+  fun `convertsToDecimal on positively signed String value`() =
+    assertEquals(
+      listOf(true),
+      fhirPathEngine.evaluateExpression("'+123.45'.convertsToDecimal()", null).toList(),
+    )
+
+  @Test
+  fun `convertsToDecimal on integer String value`() =
+    assertEquals(
+      listOf(true),
+      fhirPathEngine.evaluateExpression("'42'.convertsToDecimal()", null).toList(),
+    )
+
+  @Test
   fun `convertsToDecimal on invalid String value with non-numeric characters`() =
     assertEquals(
       listOf(false),
@@ -451,6 +508,20 @@ class ConversionTest {
     assertEquals(
       listOf(false),
       fhirPathEngine.evaluateExpression("'1.2.3'.convertsToDecimal()", null).toList(),
+    )
+
+  @Test
+  fun `convertsToDecimal on invalid String value with leading decimal point`() =
+    assertEquals(
+      listOf(false),
+      fhirPathEngine.evaluateExpression("'.5'.convertsToDecimal()", null).toList(),
+    )
+
+  @Test
+  fun `convertsToDecimal on invalid String value with trailing decimal point`() =
+    assertEquals(
+      listOf(false),
+      fhirPathEngine.evaluateExpression("'5.'.convertsToDecimal()", null).toList(),
     )
 
   @Test
