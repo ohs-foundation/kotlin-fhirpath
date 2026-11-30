@@ -148,10 +148,13 @@ abstract class FhirModelHelperGenerationTask : DefaultTask() {
     // 3. In `Fhir*ComplexType.fromObject`, `is Base` and `is DataType` arms would match every
     //    model class implementing those interfaces, shadowing concrete complex types and resources.
     //
-    // We keep `BackboneElement` because resource backbone elements (e.g. `Patient.Contact`)
-    // delegate to `MoreBackboneElements.kt` via `is BackboneElement -> getProperty(name)`.
+    // We exclude `BackboneElement` from concrete complex types in `MoreComplexTypes.kt` and emit
+    // `is BackboneElement` explicitly after them so complex types that specialize `BackboneElement`
+    // in R4/R4B (e.g. `Dosage`, `Timing`) match their own accessors first, while resource-nested
+    // backbone elements (e.g. `Patient.Contact`) fall through to `MoreBackboneElements.kt`.
+    // We keep `BackboneElement` in `Fhir*ComplexType` so resource backbone elements resolve to it.
     //
-    // Subtype inheritance for concrete types requires no special handling:
+    // Subtype inheritance for concrete types requires no special handling in `MoreComplexTypes.kt`:
     // - Primitive subtypes (e.g. `code` extending `string`) matched by a base type branch still
     // resolve the same `id`, `extension`, and `value`.
     // - Complex `Quantity` subtypes (`Age`, `Count`, `Distance`, `Duration`) matched by a base type
@@ -163,10 +166,12 @@ abstract class FhirModelHelperGenerationTask : DefaultTask() {
     ComplexTypeExtensionFileSpecGenerator.generate(
         modelPackageName = modelPackageName,
         modelExtensionPackageName = modelExtPackageName,
-        structureDefinitions =
+        complexTypeStructureDefinitions =
           structureDefinitions
-            .filter { it.kind == Kind.COMPLEX_TYPE || it.kind == Kind.PRIMITIVE_TYPE }
-            .filterNot { it.name in abstractBaseComplexTypes },
+            .filter { it.kind == Kind.COMPLEX_TYPE }
+            .filterNot { it.name in abstractBaseComplexTypes || it.name == "BackboneElement" },
+        primitiveTypeStructureDefinitions =
+          structureDefinitions.filter { it.kind == Kind.PRIMITIVE_TYPE },
       )
       .writeTo(outputDir)
 
