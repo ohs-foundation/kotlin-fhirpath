@@ -34,15 +34,23 @@ object ComplexTypeExtensionFileSpecGenerator {
   fun generate(
     modelPackageName: String,
     modelExtensionPackageName: String,
-    structureDefinitions: List<StructureDefinition>,
+    complexTypeStructureDefinitions: List<StructureDefinition>,
+    primitiveTypeStructureDefinitions: List<StructureDefinition>,
   ): FileSpec {
+    val backboneElementClass = ClassName(modelPackageName, "BackboneElement")
     val enumerationClass = ClassName(modelPackageName, "Enumeration").parameterizedBy(STAR)
-    // Types nested inside complex types (e.g. `Dosage.DoseAndRate`) extend `Element` directly.
-    val nestedClassNames =
-      structureDefinitions.flatMap { structureDefinition ->
+    val complexTypeClassNames = buildList {
+      for (structureDefinition in complexTypeStructureDefinitions) {
         val modelClassName = ClassName(modelPackageName, structureDefinition.name.capitalized())
-        structureDefinition.backboneElements.keys.map { it.getNestedClassName(modelClassName) }
+        add(modelClassName)
+        // Nested classes of complex types (e.g. `Dosage.DoseAndRate`) extend `Element` directly.
+        for (backboneElement in structureDefinition.backboneElements) {
+          add(backboneElement.key.getNestedClassName(modelClassName))
+        }
       }
+    }
+    val primitiveTypeClassNames =
+      primitiveTypeStructureDefinitions.map { ClassName(modelPackageName, it.name.capitalized()) }
 
     return FileSpec.builder(modelExtensionPackageName, "MoreComplexTypes")
       .addFunction(
@@ -99,14 +107,14 @@ object ComplexTypeExtensionFileSpecGenerator {
           .addParameter(name = "name", type = String::class)
           .beginControlFlow("return when(this)")
           .apply {
-            for (structureDefinition in structureDefinitions) {
-              addStatement(
-                "is %T -> getProperty(name)",
-                ClassName(modelPackageName, structureDefinition.name.capitalized()),
-              )
+            for (typeClassName in complexTypeClassNames) {
+              addStatement("is %T -> getProperty(name)", typeClassName)
             }
-            for (nestedClassName in nestedClassNames) {
-              addStatement("is %T -> getProperty(name)", nestedClassName)
+            // Resource backbone elements (e.g. `Patient.Contact`) delegate to
+            // `MoreBackboneElements.kt`.
+            addStatement("is %T -> getProperty(name)", backboneElementClass)
+            for (typeClassName in primitiveTypeClassNames) {
+              addStatement("is %T -> getProperty(name)", typeClassName)
             }
             addStatement("is %T -> getProperty(name)", enumerationClass)
             addStatement("else -> null")
@@ -122,14 +130,12 @@ object ComplexTypeExtensionFileSpecGenerator {
           .addParameter(name = "name", type = String::class)
           .beginControlFlow("return when(this)")
           .apply {
-            for (structureDefinition in structureDefinitions) {
-              addStatement(
-                "is %T -> hasProperty(name)",
-                ClassName(modelPackageName, structureDefinition.name.capitalized()),
-              )
+            for (typeClassName in complexTypeClassNames) {
+              addStatement("is %T -> hasProperty(name)", typeClassName)
             }
-            for (nestedClassName in nestedClassNames) {
-              addStatement("is %T -> hasProperty(name)", nestedClassName)
+            addStatement("is %T -> hasProperty(name)", backboneElementClass)
+            for (typeClassName in primitiveTypeClassNames) {
+              addStatement("is %T -> hasProperty(name)", typeClassName)
             }
             addStatement("is %T -> hasProperty(name)", enumerationClass)
             addStatement("else -> false")
@@ -144,14 +150,12 @@ object ComplexTypeExtensionFileSpecGenerator {
           .returns(LIST.parameterizedBy(Any::class.asTypeName()))
           .beginControlFlow("return when(this)")
           .apply {
-            for (structureDefinition in structureDefinitions) {
-              addStatement(
-                "is %T -> getAllChildren()",
-                ClassName(modelPackageName, structureDefinition.name.capitalized()),
-              )
+            for (typeClassName in complexTypeClassNames) {
+              addStatement("is %T -> getAllChildren()", typeClassName)
             }
-            for (nestedClassName in nestedClassNames) {
-              addStatement("is %T -> getAllChildren()", nestedClassName)
+            addStatement("is %T -> getAllChildren()", backboneElementClass)
+            for (typeClassName in primitiveTypeClassNames) {
+              addStatement("is %T -> getAllChildren()", typeClassName)
             }
             addStatement("is %T -> getAllChildren()", enumerationClass)
             addStatement("else -> emptyList()")
