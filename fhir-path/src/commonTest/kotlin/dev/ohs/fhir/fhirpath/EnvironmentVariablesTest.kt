@@ -115,6 +115,79 @@ class EnvironmentVariablesTest {
   }
 
   @Test
+  fun `collection environment variable is the collection itself`() {
+    val result =
+      fhirPathEngine.evaluateExpression(
+        expression = "%items",
+        base = null,
+        variables = mapOf("items" to listOf("a", "b")),
+      )
+    assertEquals(listOf("a", "b"), result.toList())
+  }
+
+  @Test
+  fun `set environment variable is the collection itself`() {
+    val result =
+      fhirPathEngine.evaluateExpression(
+        expression = "%items",
+        base = null,
+        variables = mapOf("items" to setOf("a", "b")),
+      )
+    assertEquals(listOf("a", "b"), result.toList())
+  }
+
+  @Test
+  fun `empty collection environment variable returns empty`() {
+    val result =
+      fhirPathEngine.evaluateExpression(
+        expression = "%items.empty()",
+        base = null,
+        variables = mapOf("items" to emptyList<Any>()),
+      )
+    assertEquals(listOf(true), result.toList())
+  }
+
+  @Test
+  fun `collection environment variable omits null elements`() {
+    val result =
+      fhirPathEngine.evaluateExpression(
+        expression = "%items",
+        base = null,
+        variables = mapOf("items" to listOf("a", null, "b")),
+      )
+    assertEquals(listOf("a", "b"), result.toList())
+  }
+
+  @Test
+  fun `collection environment variable of FHIR elements can be navigated and filtered`() {
+    val names =
+      listOf(
+        HumanName(family = FhirString(value = "Smith")),
+        HumanName(family = FhirString(value = "Doe")),
+      )
+    assertEquals(
+      listOf("Smith", "Doe"),
+      fhirPathEngine
+        .evaluateExpression(
+          expression = "%names.family",
+          base = null,
+          variables = mapOf("names" to names),
+        )
+        .toList(),
+    )
+    assertEquals(
+      listOf(1),
+      fhirPathEngine
+        .evaluateExpression(
+          expression = "%names.where(family = 'Doe').count()",
+          base = null,
+          variables = mapOf("names" to names),
+        )
+        .toList(),
+    )
+  }
+
+  @Test
   fun `unknown environment variable throws error`() {
     assertFailsWith<Exception> {
       fhirPathEngine.evaluateExpression(expression = "%unknownVar", base = null)
