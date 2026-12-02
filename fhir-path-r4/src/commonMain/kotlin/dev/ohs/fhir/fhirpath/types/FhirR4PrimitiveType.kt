@@ -42,6 +42,21 @@ public enum class FhirR4PrimitiveType(override val typeName: kotlin.String) :
   Uuid("uuid"),
   Xhtml("xhtml");
 
+  override val baseType: FhirType
+    get() =
+      when (this) {
+        PositiveInt,
+        UnsignedInt -> Integer
+        Code,
+        Id,
+        Markdown -> String
+        Canonical,
+        Oid,
+        Url,
+        Uuid -> Uri
+        else -> FhirAbstractType("Element", FhirVersion.R4)
+      }
+
   public companion object {
     public fun fromString(`value`: kotlin.String): FhirR4PrimitiveType? =
       entries.find { it.typeName == value }
