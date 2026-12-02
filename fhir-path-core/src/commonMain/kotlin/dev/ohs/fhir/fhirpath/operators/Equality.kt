@@ -119,14 +119,14 @@ internal fun itemsEqual(
       leftFhirPath == rightFhirPath
     }
     leftFhirPath is FhirPathDate && rightFhirPath is FhirPathDate -> {
-      leftFhirPath == rightFhirPath
+      leftFhirPath.compareTo(rightFhirPath)?.let { it == 0 }
     }
     leftFhirPath is FhirPathDateTime && rightFhirPath is FhirPathDateTime -> {
       // TODO: Handle equivalent timezones (+00:00 = -00:00 = Z)
       leftFhirPath.compareTo(rightFhirPath)?.let { it == 0 }
     }
     leftFhirPath is FhirPathTime && rightFhirPath is FhirPathTime -> {
-      leftFhirPath == rightFhirPath
+      leftFhirPath.compareTo(rightFhirPath)?.let { it == 0 }
     }
     leftFhirPath is FhirPathQuantity && rightFhirPath is FhirPathQuantity -> {
       with(leftFhirPath.toEqualCanonicalized() to rightFhirPath.toEqualCanonicalized()) {
