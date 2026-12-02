@@ -72,6 +72,13 @@ public enum class FhirR4BComplexType(override val typeName: String) : FhirR4BTyp
         is dev.ohs.fhir.model.r4b.Age -> Age
         is dev.ohs.fhir.model.r4b.Annotation -> Annotation
         is dev.ohs.fhir.model.r4b.Attachment -> Attachment
+        is dev.ohs.fhir.model.r4b.Dosage -> Dosage
+        is dev.ohs.fhir.model.r4b.ElementDefinition -> ElementDefinition
+        is dev.ohs.fhir.model.r4b.MarketingStatus -> MarketingStatus
+        is dev.ohs.fhir.model.r4b.Population -> Population
+        is dev.ohs.fhir.model.r4b.ProdCharacteristic -> ProdCharacteristic
+        is dev.ohs.fhir.model.r4b.ProductShelfLife -> ProductShelfLife
+        is dev.ohs.fhir.model.r4b.Timing -> Timing
         is dev.ohs.fhir.model.r4b.BackboneElement -> BackboneElement
         is dev.ohs.fhir.model.r4b.CodeableConcept -> CodeableConcept
         is dev.ohs.fhir.model.r4b.CodeableReference -> CodeableReference
@@ -82,22 +89,16 @@ public enum class FhirR4BComplexType(override val typeName: String) : FhirR4BTyp
         is dev.ohs.fhir.model.r4b.Count -> Count
         is dev.ohs.fhir.model.r4b.DataRequirement -> DataRequirement
         is dev.ohs.fhir.model.r4b.Distance -> Distance
-        is dev.ohs.fhir.model.r4b.Dosage -> Dosage
         is dev.ohs.fhir.model.r4b.Duration -> Duration
-        is dev.ohs.fhir.model.r4b.ElementDefinition -> ElementDefinition
         is dev.ohs.fhir.model.r4b.Expression -> Expression
         is dev.ohs.fhir.model.r4b.Extension -> Extension
         is dev.ohs.fhir.model.r4b.HumanName -> HumanName
         is dev.ohs.fhir.model.r4b.Identifier -> Identifier
-        is dev.ohs.fhir.model.r4b.MarketingStatus -> MarketingStatus
         is dev.ohs.fhir.model.r4b.Meta -> Meta
         is dev.ohs.fhir.model.r4b.Money -> Money
         is dev.ohs.fhir.model.r4b.Narrative -> Narrative
         is dev.ohs.fhir.model.r4b.ParameterDefinition -> ParameterDefinition
         is dev.ohs.fhir.model.r4b.Period -> Period
-        is dev.ohs.fhir.model.r4b.Population -> Population
-        is dev.ohs.fhir.model.r4b.ProdCharacteristic -> ProdCharacteristic
-        is dev.ohs.fhir.model.r4b.ProductShelfLife -> ProductShelfLife
         is dev.ohs.fhir.model.r4b.Quantity -> Quantity
         is dev.ohs.fhir.model.r4b.Range -> Range
         is dev.ohs.fhir.model.r4b.Ratio -> Ratio
@@ -106,7 +107,6 @@ public enum class FhirR4BComplexType(override val typeName: String) : FhirR4BTyp
         is dev.ohs.fhir.model.r4b.RelatedArtifact -> RelatedArtifact
         is dev.ohs.fhir.model.r4b.SampledData -> SampledData
         is dev.ohs.fhir.model.r4b.Signature -> Signature
-        is dev.ohs.fhir.model.r4b.Timing -> Timing
         is dev.ohs.fhir.model.r4b.TriggerDefinition -> TriggerDefinition
         is dev.ohs.fhir.model.r4b.UsageContext -> UsageContext
         else -> null

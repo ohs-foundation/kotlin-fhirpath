@@ -97,4 +97,20 @@ class OfTypeTest {
       fhirPathEngine.evaluateExpression("{}.ofType(string)", patient).toList(),
     )
   }
+
+  @Test
+  fun `quantity literal matches unqualified Quantity in is as and ofType`() {
+    assertEquals(
+      listOf<Any>(true),
+      fhirPathEngine.evaluateExpression("(10 'mg') is Quantity", null).toList(),
+    )
+    assertEquals(
+      listOf<Any>(1),
+      fhirPathEngine.evaluateExpression("((10 'mg') as Quantity).count()", null).toList(),
+    )
+    assertEquals(
+      listOf<Any>(1),
+      fhirPathEngine.evaluateExpression("(10 'mg').ofType(Quantity).count()", null).toList(),
+    )
+  }
 }

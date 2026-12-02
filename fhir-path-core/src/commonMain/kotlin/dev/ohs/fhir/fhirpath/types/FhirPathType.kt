@@ -51,6 +51,7 @@ interface FhirPathType {
     if (this == superType || typeName == superType.typeName) return true
     return isPrimitiveSubtypeOf(superType) ||
       isQuantitySubtypeOf(superType) ||
+      isBackboneElementSubtypeOf(superType) ||
       isResourceSubtypeOf(superType)
   }
 
@@ -92,6 +93,25 @@ interface FhirPathType {
       "Distance",
       "Duration",
       "Quantity" -> true
+      else -> false
+    }
+  }
+
+  // In R4 and R4B these complex types specialize BackboneElement; in R5 they specialize
+  // BackboneType instead.
+  private fun isBackboneElementSubtypeOf(superType: FhirPathType): Boolean {
+    if (superType.typeName != "BackboneElement") return false
+    if (this !is FhirType) return false
+    if (fhirVersion != FhirVersion.R4 && fhirVersion != FhirVersion.R4B) return false
+    return when (typeName) {
+      "Dosage",
+      "ElementDefinition",
+      "MarketingStatus",
+      "Population",
+      "ProdCharacteristic",
+      "ProductShelfLife",
+      "SubstanceAmount",
+      "Timing" -> true
       else -> false
     }
   }

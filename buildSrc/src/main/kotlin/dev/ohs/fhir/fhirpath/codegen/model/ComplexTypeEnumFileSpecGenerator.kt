@@ -25,6 +25,7 @@ import com.squareup.kotlinpoet.PropertySpec
 import com.squareup.kotlinpoet.TypeSpec
 import dev.ohs.fhir.fhirpath.codegen.model.schema.StructureDefinition
 import dev.ohs.fhir.fhirpath.codegen.model.schema.StructureDefinition.Kind
+import dev.ohs.fhir.fhirpath.codegen.model.schema.sortedSubtypesFirst
 
 object ComplexTypeEnumFileSpecGenerator {
   fun generate(
@@ -34,6 +35,9 @@ object ComplexTypeEnumFileSpecGenerator {
     structureDefinitions: List<StructureDefinition>,
   ): FileSpec {
     val className = ClassName(fhirPathPackageName, "Fhir${fhirVersion.uppercase()}ComplexType")
+    // Subtypes must precede supertypes in order for `fromObject` to return the concrete type.
+    val sortedComplexDefinitions = structureDefinitions.sortedSubtypesFirst()
+
     return FileSpec.builder(className)
       .addType(
         TypeSpec.enumBuilder(className)
@@ -83,7 +87,7 @@ object ComplexTypeEnumFileSpecGenerator {
                     CodeBlock.builder()
                       .beginControlFlow("when (value)")
                       .apply {
-                        for (structureDefinition in structureDefinitions) {
+                        for (structureDefinition in sortedComplexDefinitions) {
                           when (structureDefinition.kind) {
                             Kind.COMPLEX_TYPE -> {
                               val typeName = structureDefinition.name
