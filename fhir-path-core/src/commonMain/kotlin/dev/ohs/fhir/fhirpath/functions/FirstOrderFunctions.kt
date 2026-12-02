@@ -19,6 +19,7 @@ package dev.ohs.fhir.fhirpath.functions
 import dev.ohs.fhir.fhirpath.model.FhirModelNavigator
 import dev.ohs.fhir.fhirpath.operators.comparable
 import dev.ohs.fhir.fhirpath.operators.not
+import dev.ohs.fhir.fhirpath.toFhirPathType
 import dev.ohs.fhir.fhirpath.types.FhirPathTypeResolver
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -40,10 +41,10 @@ internal fun Collection<Any>.invoke(
     // https://hl7.org/fhirpath/STU3/en/#existence
     // exists() and all() are implemented as higher-order functions in FhirPathEvaluator.kt
     "empty" -> this.empty()
-    "allTrue" -> (this as Collection<Boolean>).allTrue()
-    "anyTrue" -> (this as Collection<Boolean>).anyTrue()
-    "allFalse" -> (this as Collection<Boolean>).allFalse()
-    "anyFalse" -> (this as Collection<Boolean>).anyFalse()
+    "allTrue" -> this.allTrue(fhirPathTypeResolver)
+    "anyTrue" -> this.anyTrue(fhirPathTypeResolver)
+    "allFalse" -> this.allFalse(fhirPathTypeResolver)
+    "anyFalse" -> this.anyFalse(fhirPathTypeResolver)
     "subsetOf" -> this.subsetOf(params, fhirPathTypeResolver)
     "supersetOf" -> this.supersetOf(params, fhirPathTypeResolver)
     "count" -> this.count()
@@ -60,8 +61,16 @@ internal fun Collection<Any>.invoke(
     "first" -> this.firstFun()
     "last" -> this.lastFun()
     "tail" -> this.drop(1) // Use Kotlin's drop()
-    "skip" -> this.drop(params[0] as Int) // Use Kotlin's drop()
-    "take" -> this.take(params[0] as Int) // Use Kotlin's take()
+    "skip" -> {
+      val num =
+        params.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) as? Int ?: return emptyList()
+      if (num <= 0) this else this.drop(num)
+    }
+    "take" -> {
+      val num =
+        params.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) as? Int ?: return emptyList()
+      if (num <= 0) emptyList() else this.take(num)
+    }
     "intersect" -> this.intersectFun(params, fhirPathTypeResolver)
     "exclude" -> this.exclude(params, fhirPathTypeResolver)
 
@@ -84,9 +93,16 @@ internal fun Collection<Any>.invoke(
     "convertsToDateTime" -> this.convertsToDateTime(fhirPathTypeResolver)
     "toDecimal" -> this.toDecimal(fhirPathTypeResolver)
     "convertsToDecimal" -> this.convertsToDecimal(fhirPathTypeResolver)
-    "toQuantity" -> this.toQuantity(params.firstOrNull()?.toString(), fhirPathTypeResolver)
+    "toQuantity" ->
+      this.toQuantity(
+        params.firstOrNull()?.toFhirPathType(fhirPathTypeResolver)?.toString(),
+        fhirPathTypeResolver,
+      )
     "convertsToQuantity" ->
-      this.convertsToQuantity(params.firstOrNull()?.toString(), fhirPathTypeResolver)
+      this.convertsToQuantity(
+        params.firstOrNull()?.toFhirPathType(fhirPathTypeResolver)?.toString(),
+        fhirPathTypeResolver,
+      )
     "toString" -> this.toStringFun(fhirPathTypeResolver)
     "convertsToString" -> this.convertsToString(fhirPathTypeResolver)
     "toTime" -> this.toTime(fhirPathTypeResolver)
@@ -162,7 +178,7 @@ internal fun Collection<Any>.invoke(
 
     // Defined as a boolean logic operator in the specification, but the grammar handles this as a
     // function invocation.
-    "not" -> this.not()
+    "not" -> this.not(fhirPathTypeResolver)
 
     // Aggregate
     // https://hl7.org/fhirpath/STU3/en/#aggregates
@@ -179,7 +195,7 @@ internal fun Collection<Any>.invoke(
 
     // FHIR-specific functions
     // https://hl7.org/fhir/fhirpath.html#functions
-    "extension" -> this.extension(params, fhirModelNavigator)
+    "extension" -> this.extension(params, fhirPathTypeResolver, fhirModelNavigator)
     "hasValue" -> this.hasValue(fhirPathTypeResolver, fhirModelNavigator)
     "conformsTo" -> this.conformsTo(params, fhirPathTypeResolver)
 

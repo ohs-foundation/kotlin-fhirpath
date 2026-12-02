@@ -32,9 +32,11 @@ import dev.ohs.fhir.fhirpath.types.FhirType
  */
 internal fun Collection<Any>.extension(
   params: List<Any>,
+  fhirPathTypeResolver: FhirPathTypeResolver,
   fhirModelNavigator: FhirModelNavigator,
 ): Collection<Any> {
-  val url = params.singleOrNull() as? String ?: return emptyList()
+  val url =
+    params.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) as? String ?: return emptyList()
   return flatMap { item ->
       when (val extensions = fhirModelNavigator.accessProperty(item, "extension")) {
         null -> emptyList()
