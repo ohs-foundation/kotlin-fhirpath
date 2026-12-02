@@ -43,8 +43,11 @@ class DateTimeEqualityTest {
   }
 
   @Test
-  fun `equals on dates with different years and different precisions returns false`() {
+  fun `equals on dates differing at a shared precision with different precisions returns false`() {
     assertEquals(listOf(false), evaluate("@2012-01 = @2013"))
+    assertEquals(listOf(true), evaluate("@2012-01 != @2013"))
+    assertEquals(listOf(false), evaluate("@2012-01-01 = @2012-02"))
+    assertEquals(listOf(true), evaluate("@2012-01-01 != @2012-02"))
   }
 
   @Test
@@ -58,6 +61,7 @@ class DateTimeEqualityTest {
   @Test
   fun `equals on times with different precisions returns empty`() {
     assertEquals(emptyList(), evaluate("@T10:30 = @T10:30:00"))
+    assertEquals(emptyList(), evaluate("@T10:30:00 = @T10:30"))
     assertEquals(emptyList(), evaluate("@T10 = @T10:30"))
   }
 
@@ -67,14 +71,23 @@ class DateTimeEqualityTest {
   }
 
   @Test
+  fun `equals on times differing at a shared precision with different precisions returns false`() {
+    assertEquals(listOf(false), evaluate("@T10:30 = @T11"))
+    assertEquals(listOf(true), evaluate("@T10:30 != @T11"))
+    assertEquals(listOf(false), evaluate("@T10:30:00 = @T10:31"))
+    assertEquals(listOf(true), evaluate("@T10:30:00 != @T10:31"))
+  }
+
+  @Test
   fun `equals on times with the same precision compares the values`() {
     assertEquals(listOf(true), evaluate("@T10:30 = @T10:30"))
     assertEquals(listOf(false), evaluate("@T10:30 = @T10:31"))
   }
 
   @Test
-  fun `equals on a time with seconds and a time with milliseconds returns true`() {
+  fun `equals on a time with seconds and a time with milliseconds compares as decimal`() {
     assertEquals(listOf(true), evaluate("@T10:30:00 = @T10:30:00.0"))
+    assertEquals(listOf(false), evaluate("@T10:30:00 = @T10:30:00.1"))
   }
 
   @Test
