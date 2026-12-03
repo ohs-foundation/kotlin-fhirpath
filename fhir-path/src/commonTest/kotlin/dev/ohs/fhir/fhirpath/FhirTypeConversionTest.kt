@@ -17,6 +17,8 @@
 package dev.ohs.fhir.fhirpath
 
 import dev.ohs.fhir.fhirpath.types.FhirPathDateTime
+import dev.ohs.fhir.fhirpath.types.FhirPathDecimal
+import dev.ohs.fhir.fhirpath.types.FhirPathQuantity
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.serialization.json.Json
@@ -27,134 +29,311 @@ private val engineR4 = FhirPathEngine.forR4()
 private val engineR4B = FhirPathEngine.forR4B()
 private val engineR5 = FhirPathEngine.forR5()
 
-private const val PATIENT_JSON =
-  """
-  {
-    "resourceType": "Patient",
-    "id": "example",
-    "meta": {
-      "lastUpdated": "2024-06-15T10:30:00Z",
-      "profile": ["http://example.org/StructureDefinition/my-patient"]
-    },
-    "text": {
-      "status": "generated",
-      "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Hello</div>"
-    },
-    "photo": [
-      { "url": "https://example.org/photo.jpg" }
-    ]
+private data class VersionedFixture(
+  val version: String,
+  val engine: FhirPathEngine,
+  val resource: Any,
+)
+
+private fun decodeAcrossVersions(resourceJson: String): List<VersionedFixture> =
+  listOf(
+    VersionedFixture(
+      "R4",
+      engineR4,
+      json.decodeFromString<dev.ohs.fhir.model.r4.Resource>(resourceJson),
+    ),
+    VersionedFixture(
+      "R4B",
+      engineR4B,
+      json.decodeFromString<dev.ohs.fhir.model.r4b.Resource>(resourceJson),
+    ),
+    VersionedFixture(
+      "R5",
+      engineR5,
+      json.decodeFromString<dev.ohs.fhir.model.r5.Resource>(resourceJson),
+    ),
+  )
+
+private fun assertEvaluatesAcrossVersions(
+  fixtures: List<VersionedFixture>,
+  expression: String,
+  expected: List<Any>,
+) {
+  for ((version, engine, resource) in fixtures) {
+    assertEquals(
+      expected,
+      engine.evaluateExpression(expression, resource).toList(),
+      "Unexpected result for $version: $expression",
+    )
   }
-  """
+}
 
-private const val QUANTITY_SUBTYPES_PARAMETERS_JSON =
-  """
-  {
-    "resourceType": "Parameters",
-    "parameter": [
-      { "name": "age", "valueAge": { "value": 30, "code": "a", "system": "http://unitsofmeasure.org" } },
-      { "name": "duration", "valueDuration": { "value": 2, "code": "h", "system": "http://unitsofmeasure.org" } },
-      { "name": "count", "valueCount": { "value": 5, "code": "1", "system": "http://unitsofmeasure.org" } },
-      { "name": "distance", "valueDistance": { "value": 1, "code": "km", "system": "http://unitsofmeasure.org" } }
-    ]
-  }
-  """
-
-class FhirTypeConversionTest {
-
-  @Test
-  fun `instant, canonical, url, and xhtml convert across R4, R4B, and R5`() {
-    val patientR4 = json.decodeFromString<dev.ohs.fhir.model.r4.Resource>(PATIENT_JSON)
-    val patientR4B = json.decodeFromString<dev.ohs.fhir.model.r4b.Resource>(PATIENT_JSON)
-    val patientR5 = json.decodeFromString<dev.ohs.fhir.model.r5.Resource>(PATIENT_JSON)
-
-    for ((engine, patient) in
-      listOf(engineR4 to patientR4, engineR4B to patientR4B, engineR5 to patientR5)) {
-      assertEquals(
-        listOf(true),
-        engine.evaluateExpression("meta.lastUpdated > @2020-01-01T00:00:00Z", patient).toList(),
-      )
-      assertEquals(
-        listOf(FhirPathDateTime.fromString("2024-06-15T10:30:00Z")),
-        engine.evaluateExpression("meta.lastUpdated", patient).toList(),
-      )
-      assertEquals(
-        listOf(true),
-        engine
-          .evaluateExpression(
-            "meta.profile = 'http://example.org/StructureDefinition/my-patient'",
-            patient,
-          )
-          .toList(),
-      )
-      assertEquals(
-        listOf(true),
-        engine.evaluateExpression("photo.url = 'https://example.org/photo.jpg'", patient).toList(),
-      )
-      assertEquals(
-        listOf(true),
-        engine.evaluateExpression("text.`div`.contains('Hello')", patient).toList(),
-      )
+private val patientFixtures =
+  decodeAcrossVersions(
+    """
+    {
+      "resourceType": "Patient",
+      "id": "example",
+      "meta": {
+        "lastUpdated": "2024-06-15T10:30:00Z",
+        "profile": ["http://example.org/StructureDefinition/my-patient"]
+      },
+      "text": {
+        "status": "generated",
+        "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Hello</div>"
+      },
+      "photo": [
+        { "url": "https://example.org/photo.jpg" }
+      ]
     }
-  }
+    """
+  )
 
-  @Test
-  fun `R5 integer64 converts to System Long`() {
-    val paramsR5 =
-      json.decodeFromString<dev.ohs.fhir.model.r5.Resource>(
-        """
-        {
-          "resourceType": "Parameters",
-          "parameter": [
-            { "name": "big", "valueInteger64": "9000000000" }
+private val extensionOnlyInstantFixtures =
+  decodeAcrossVersions(
+    """
+    {
+      "resourceType": "Patient",
+      "meta": {
+        "_lastUpdated": {
+          "extension": [
+            { "url": "http://example.org/ext", "valueString": "unknown" }
           ]
         }
-        """
-      )
-    assertEquals(
-      listOf(9_000_000_000L),
-      engineR5.evaluateExpression("parameter.value", paramsR5).toList(),
-    )
-    assertEquals(
-      listOf(true),
-      engineR5.evaluateExpression("parameter.value > '5000000000'.toLong()", paramsR5).toList(),
-    )
-    assertEquals(
-      listOf(true),
-      engineR5.evaluateExpression("parameter.value = '9000000000'.toLong()", paramsR5).toList(),
+      }
+    }
+    """
+  )
+
+private val quantitySubtypeFixtures =
+  decodeAcrossVersions(
+    """
+    {
+      "resourceType": "Parameters",
+      "parameter": [
+        { "name": "age", "valueAge": { "value": 30, "code": "a", "system": "http://unitsofmeasure.org" } },
+        { "name": "duration", "valueDuration": { "value": 2, "code": "h", "system": "http://unitsofmeasure.org" } },
+        { "name": "count", "valueCount": { "value": 5, "code": "1", "system": "http://unitsofmeasure.org" } },
+        { "name": "distance", "valueDistance": { "value": 1, "code": "km", "system": "http://unitsofmeasure.org" } }
+      ]
+    }
+    """
+  )
+
+private val integer64ParamsR5 =
+  json.decodeFromString<dev.ohs.fhir.model.r5.Resource>(
+    """
+    {
+      "resourceType": "Parameters",
+      "parameter": [
+        { "name": "big", "valueInteger64": "9000000000" }
+      ]
+    }
+    """
+  )
+
+/**
+ * Tests FHIR-to-FHIRPath system type conversions across R4, R4B, and R5.
+ *
+ * See [FHIR Types in FHIRPath](https://hl7.org/fhir/R5/fhirpath.html#types).
+ */
+class FhirTypeConversionTest {
+
+  // instant -> System.DateTime
+
+  @Test
+  fun `instant unwraps to DateTime`() {
+    assertEvaluatesAcrossVersions(
+      patientFixtures,
+      "meta.lastUpdated",
+      listOf(FhirPathDateTime.fromString("2024-06-15T10:30:00Z")),
     )
   }
 
   @Test
-  fun `Quantity subtypes Age, Duration, Count, and Distance convert across R4, R4B, and R5`() {
-    val paramsR4 =
-      json.decodeFromString<dev.ohs.fhir.model.r4.Resource>(QUANTITY_SUBTYPES_PARAMETERS_JSON)
-    val paramsR4B =
-      json.decodeFromString<dev.ohs.fhir.model.r4b.Resource>(QUANTITY_SUBTYPES_PARAMETERS_JSON)
-    val paramsR5 =
-      json.decodeFromString<dev.ohs.fhir.model.r5.Resource>(QUANTITY_SUBTYPES_PARAMETERS_JSON)
+  fun `instant compares with DateTime literal`() {
+    assertEvaluatesAcrossVersions(
+      patientFixtures,
+      "meta.lastUpdated > @2020-01-01T00:00:00Z",
+      listOf(true),
+    )
+  }
 
-    for ((engine, params) in
-      listOf(engineR4 to paramsR4, engineR4B to paramsR4B, engineR5 to paramsR5)) {
-      assertEquals(
-        listOf(true),
-        engine.evaluateExpression("parameter.where(name = 'age').value = 30 'a'", params).toList(),
-      )
-      assertEquals(
-        listOf(true),
-        engine
-          .evaluateExpression("parameter.where(name = 'duration').value = 120 'min'", params)
-          .toList(),
-      )
-      assertEquals(
-        listOf(true),
-        engine.evaluateExpression("parameter.where(name = 'count').value = 5 '1'", params).toList(),
-      )
-      assertEquals(
-        listOf(true),
-        engine
-          .evaluateExpression("parameter.where(name = 'distance').value = 1000 'm'", params)
-          .toList(),
-      )
-    }
+  @Test
+  fun `instant equals DateTime literal across timezone offsets`() {
+    assertEvaluatesAcrossVersions(
+      patientFixtures,
+      "meta.lastUpdated = @2024-06-15T06:30:00-04:00",
+      listOf(true),
+    )
+  }
+
+  @Test
+  fun `instant without value preserves extensions`() {
+    assertEvaluatesAcrossVersions(
+      extensionOnlyInstantFixtures,
+      "meta.lastUpdated.extension('http://example.org/ext').value",
+      listOf("unknown"),
+    )
+  }
+
+  // canonical -> System.String
+
+  @Test
+  fun `canonical unwraps to String`() {
+    assertEvaluatesAcrossVersions(
+      patientFixtures,
+      "meta.profile",
+      listOf("http://example.org/StructureDefinition/my-patient"),
+    )
+  }
+
+  @Test
+  fun `canonical compares with String literal`() {
+    assertEvaluatesAcrossVersions(
+      patientFixtures,
+      "meta.profile = 'http://example.org/StructureDefinition/my-patient'",
+      listOf(true),
+    )
+  }
+
+  // url -> System.String
+
+  @Test
+  fun `url unwraps to String`() {
+    assertEvaluatesAcrossVersions(
+      patientFixtures,
+      "photo.url",
+      listOf("https://example.org/photo.jpg"),
+    )
+  }
+
+  @Test
+  fun `url compares with String literal`() {
+    assertEvaluatesAcrossVersions(
+      patientFixtures,
+      "photo.url = 'https://example.org/photo.jpg'",
+      listOf(true),
+    )
+  }
+
+  // xhtml -> System.String
+
+  @Test
+  fun `xhtml unwraps to String`() {
+    assertEvaluatesAcrossVersions(
+      patientFixtures,
+      "text.`div`",
+      listOf("<div xmlns=\"http://www.w3.org/1999/xhtml\">Hello</div>"),
+    )
+  }
+
+  @Test
+  fun `xhtml works with string functions`() {
+    assertEvaluatesAcrossVersions(patientFixtures, "text.`div`.contains('Hello')", listOf(true))
+  }
+
+  // integer64 -> System.Long (R5 only)
+
+  @Test
+  fun `R5 integer64 unwraps to Long`() {
+    assertEquals(
+      listOf(9_000_000_000L),
+      engineR5.evaluateExpression("parameter.value", integer64ParamsR5).toList(),
+    )
+  }
+
+  @Test
+  fun `R5 integer64 equals Long`() {
+    assertEquals(
+      listOf(true),
+      engineR5
+        .evaluateExpression("parameter.value = '9000000000'.toLong()", integer64ParamsR5)
+        .toList(),
+    )
+  }
+
+  @Test
+  fun `R5 integer64 compares with Long`() {
+    assertEquals(
+      listOf(true),
+      engineR5
+        .evaluateExpression("parameter.value > '5000000000'.toLong()", integer64ParamsR5)
+        .toList(),
+    )
+  }
+
+  // Quantity subtypes -> System.Quantity
+
+  @Test
+  fun `Age unwraps to Quantity`() {
+    assertEvaluatesAcrossVersions(
+      quantitySubtypeFixtures,
+      "parameter.where(name = 'age').value",
+      listOf(FhirPathQuantity(value = FhirPathDecimal.fromInt(30), unit = "a")),
+    )
+  }
+
+  @Test
+  fun `Age compares with Quantity literal`() {
+    assertEvaluatesAcrossVersions(
+      quantitySubtypeFixtures,
+      "parameter.where(name = 'age').value = 30 'a'",
+      listOf(true),
+    )
+  }
+
+  @Test
+  fun `Duration unwraps to Quantity`() {
+    assertEvaluatesAcrossVersions(
+      quantitySubtypeFixtures,
+      "parameter.where(name = 'duration').value",
+      listOf(FhirPathQuantity(value = FhirPathDecimal.fromInt(2), unit = "h")),
+    )
+  }
+
+  @Test
+  fun `Duration compares with Quantity literal using unit conversion`() {
+    assertEvaluatesAcrossVersions(
+      quantitySubtypeFixtures,
+      "parameter.where(name = 'duration').value = 120 'min'",
+      listOf(true),
+    )
+  }
+
+  @Test
+  fun `Count unwraps to Quantity`() {
+    assertEvaluatesAcrossVersions(
+      quantitySubtypeFixtures,
+      "parameter.where(name = 'count').value",
+      listOf(FhirPathQuantity(value = FhirPathDecimal.fromInt(5), unit = "1")),
+    )
+  }
+
+  @Test
+  fun `Count compares with Quantity literal`() {
+    assertEvaluatesAcrossVersions(
+      quantitySubtypeFixtures,
+      "parameter.where(name = 'count').value = 5 '1'",
+      listOf(true),
+    )
+  }
+
+  @Test
+  fun `Distance unwraps to Quantity`() {
+    assertEvaluatesAcrossVersions(
+      quantitySubtypeFixtures,
+      "parameter.where(name = 'distance').value",
+      listOf(FhirPathQuantity(value = FhirPathDecimal.fromInt(1), unit = "km")),
+    )
+  }
+
+  @Test
+  fun `Distance compares with Quantity literal using unit conversion`() {
+    assertEvaluatesAcrossVersions(
+      quantitySubtypeFixtures,
+      "parameter.where(name = 'distance').value = 1000 'm'",
+      listOf(true),
+    )
   }
 }
