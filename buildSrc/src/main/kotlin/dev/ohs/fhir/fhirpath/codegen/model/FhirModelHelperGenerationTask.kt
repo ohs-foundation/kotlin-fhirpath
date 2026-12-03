@@ -152,7 +152,9 @@ abstract class FhirModelHelperGenerationTask : DefaultTask() {
     // `is BackboneElement` explicitly after them so complex types that specialize `BackboneElement`
     // in R4/R4B (e.g. `Dosage`, `Timing`) match their own accessors first, while resource-nested
     // backbone elements (e.g. `Patient.Contact`) fall through to `MoreBackboneElements.kt`.
-    // We keep `BackboneElement` in `Fhir*ComplexType` so resource backbone elements resolve to it.
+    // We keep `BackboneElement` in `Fhir*ComplexType` so resource backbone elements resolve to it;
+    // `ComplexTypeEnumFileSpecGenerator` sorts subtypes before supertypes so concrete subtypes are
+    // not shadowed.
     //
     // Subtype inheritance for concrete types requires no special handling in `MoreComplexTypes.kt`:
     // - Primitive subtypes (e.g. `code` extending `string`) matched by a base type branch still

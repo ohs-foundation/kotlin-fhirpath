@@ -28,6 +28,7 @@ import com.squareup.kotlinpoet.TypeSpec
 import dev.ohs.fhir.fhirpath.codegen.model.schema.StructureDefinition
 import dev.ohs.fhir.fhirpath.codegen.model.schema.StructureDefinition.Kind
 import dev.ohs.fhir.fhirpath.codegen.model.schema.capitalized
+import dev.ohs.fhir.fhirpath.codegen.model.schema.sortedSubtypesFirst
 
 object PrimitiveTypeEnumFileSpecGenerator {
   fun generate(
@@ -38,16 +39,7 @@ object PrimitiveTypeEnumFileSpecGenerator {
   ): FileSpec {
     val className = ClassName(fhirPathPackageName, "Fhir${fhirVersion.uppercase()}PrimitiveType")
     // Subtypes must precede supertypes in order for `fromObject` to return the concrete type.
-    val sortedPrimitiveDefinitions = mutableListOf<StructureDefinition>()
-    for (structureDefinition in structureDefinitions) {
-      val superTypeIndex =
-        sortedPrimitiveDefinitions.indexOfFirst { it.url == structureDefinition.baseDefinition }
-      if (superTypeIndex != -1) {
-        sortedPrimitiveDefinitions.add(superTypeIndex, structureDefinition)
-      } else {
-        sortedPrimitiveDefinitions.add(structureDefinition)
-      }
-    }
+    val sortedPrimitiveDefinitions = structureDefinitions.sortedSubtypesFirst()
 
     return FileSpec.builder(className)
       .addType(

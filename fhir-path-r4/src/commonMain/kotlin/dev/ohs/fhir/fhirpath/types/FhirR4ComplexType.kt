@@ -71,6 +71,14 @@ public enum class FhirR4ComplexType(override val typeName: String) : FhirR4Type 
         is dev.ohs.fhir.model.r4.Age -> Age
         is dev.ohs.fhir.model.r4.Annotation -> Annotation
         is dev.ohs.fhir.model.r4.Attachment -> Attachment
+        is dev.ohs.fhir.model.r4.Dosage -> Dosage
+        is dev.ohs.fhir.model.r4.ElementDefinition -> ElementDefinition
+        is dev.ohs.fhir.model.r4.MarketingStatus -> MarketingStatus
+        is dev.ohs.fhir.model.r4.Population -> Population
+        is dev.ohs.fhir.model.r4.ProdCharacteristic -> ProdCharacteristic
+        is dev.ohs.fhir.model.r4.ProductShelfLife -> ProductShelfLife
+        is dev.ohs.fhir.model.r4.SubstanceAmount -> SubstanceAmount
+        is dev.ohs.fhir.model.r4.Timing -> Timing
         is dev.ohs.fhir.model.r4.BackboneElement -> BackboneElement
         is dev.ohs.fhir.model.r4.CodeableConcept -> CodeableConcept
         is dev.ohs.fhir.model.r4.Coding -> Coding
@@ -80,22 +88,16 @@ public enum class FhirR4ComplexType(override val typeName: String) : FhirR4Type 
         is dev.ohs.fhir.model.r4.Count -> Count
         is dev.ohs.fhir.model.r4.DataRequirement -> DataRequirement
         is dev.ohs.fhir.model.r4.Distance -> Distance
-        is dev.ohs.fhir.model.r4.Dosage -> Dosage
         is dev.ohs.fhir.model.r4.Duration -> Duration
-        is dev.ohs.fhir.model.r4.ElementDefinition -> ElementDefinition
         is dev.ohs.fhir.model.r4.Expression -> Expression
         is dev.ohs.fhir.model.r4.Extension -> Extension
         is dev.ohs.fhir.model.r4.HumanName -> HumanName
         is dev.ohs.fhir.model.r4.Identifier -> Identifier
-        is dev.ohs.fhir.model.r4.MarketingStatus -> MarketingStatus
         is dev.ohs.fhir.model.r4.Meta -> Meta
         is dev.ohs.fhir.model.r4.Money -> Money
         is dev.ohs.fhir.model.r4.Narrative -> Narrative
         is dev.ohs.fhir.model.r4.ParameterDefinition -> ParameterDefinition
         is dev.ohs.fhir.model.r4.Period -> Period
-        is dev.ohs.fhir.model.r4.Population -> Population
-        is dev.ohs.fhir.model.r4.ProdCharacteristic -> ProdCharacteristic
-        is dev.ohs.fhir.model.r4.ProductShelfLife -> ProductShelfLife
         is dev.ohs.fhir.model.r4.Quantity -> Quantity
         is dev.ohs.fhir.model.r4.Range -> Range
         is dev.ohs.fhir.model.r4.Ratio -> Ratio
@@ -103,8 +105,6 @@ public enum class FhirR4ComplexType(override val typeName: String) : FhirR4Type 
         is dev.ohs.fhir.model.r4.RelatedArtifact -> RelatedArtifact
         is dev.ohs.fhir.model.r4.SampledData -> SampledData
         is dev.ohs.fhir.model.r4.Signature -> Signature
-        is dev.ohs.fhir.model.r4.SubstanceAmount -> SubstanceAmount
-        is dev.ohs.fhir.model.r4.Timing -> Timing
         is dev.ohs.fhir.model.r4.TriggerDefinition -> TriggerDefinition
         is dev.ohs.fhir.model.r4.UsageContext -> UsageContext
         else -> null
