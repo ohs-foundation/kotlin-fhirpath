@@ -80,6 +80,10 @@ val skippedR5TestCaseToReasonMap =
     "testPeriodInvariantNew" to
       "https://chat.fhir.org/#narrow/channel/179266-fhirpath/topic/lowBoundary.20and.20highBoundary.20with.20incomplete.20date.20time/with/611113639",
     "testMultipleResolve" to "Function `resolve` is not implemented.",
+    "testFHIRPathAsFunction11" to
+      "Contested: `code` is a subtype of `string`, so `as(string)` matches per FHIRPath STU3 spec",
+    "testFHIRPathAsFunction16" to
+      "Contested: `code` is a subtype of `string`, so `ofType(string)` matches per FHIRPath STU3 spec",
   )
 
 class ConformanceR5Test :
