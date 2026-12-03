@@ -32,3 +32,20 @@ val StructureDefinition.backboneElements
           }
         }
     } ?: emptyMap()
+
+/**
+ * Returns [StructureDefinition]s ordered so that every subtype precedes all of its supertypes
+ * (determined via [StructureDefinition.baseDefinition]), preserving the input order where possible.
+ */
+fun List<StructureDefinition>.sortedSubtypesFirst(): List<StructureDefinition> {
+  val subtypesByBaseDefinition = groupBy { it.baseDefinition }
+  val visitedUrls = mutableSetOf<String>()
+  return buildList {
+    fun visit(structureDefinition: StructureDefinition) {
+      if (!visitedUrls.add(structureDefinition.url)) return
+      subtypesByBaseDefinition[structureDefinition.url]?.forEach(::visit)
+      add(structureDefinition)
+    }
+    this@sortedSubtypesFirst.forEach(::visit)
+  }
+}

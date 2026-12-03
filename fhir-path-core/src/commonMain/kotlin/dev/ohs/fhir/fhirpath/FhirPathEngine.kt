@@ -62,7 +62,9 @@ class FhirPathEngine(
    *
    * @param expression The FHIRPath string to evaluate (e.g., "Patient.name.given").
    * @param base The initial FHIR resource or element to run the expression against.
-   * @param variables Environment variables accessible via %name syntax in the expression.
+   * @param variables Environment variables accessible via `%name` syntax in the expression. A
+   *   [Collection] value is exposed as a FHIRPath collection (with `null` items omitted), `null`
+   *   evaluates to an empty collection, and any other value evaluates to a single-item collection.
    * @return A collection of elements as the result of the evaluation.
    */
   fun evaluateExpression(

@@ -16,7 +16,6 @@
 
 package dev.ohs.fhir.fhirpath.model
 
-import dev.ohs.fhir.model.r4.BackboneElement
 import dev.ohs.fhir.model.r4.Element
 import dev.ohs.fhir.model.r4.Resource
 import dev.ohs.fhir.model.r4.ext.getAllChildren
@@ -30,7 +29,6 @@ object FhirR4ModelNavigator : FhirModelNavigator() {
   override fun hasProperty(obj: Any, propertyName: String): Boolean {
     return when (obj) {
       is Resource -> obj.hasProperty(propertyName)
-      is BackboneElement -> obj.hasProperty(propertyName)
       is Element -> obj.hasProperty(propertyName)
       else -> obj.hasPropertyInChoiceValue(propertyName)
     }
@@ -39,9 +37,6 @@ object FhirR4ModelNavigator : FhirModelNavigator() {
   override fun getProperty(obj: Any, propertyName: String): Any? {
     return when (obj) {
       is Resource -> {
-        obj.getProperty(propertyName)
-      }
-      is BackboneElement -> {
         obj.getProperty(propertyName)
       }
       is Element -> {
@@ -61,11 +56,9 @@ object FhirR4ModelNavigator : FhirModelNavigator() {
   override fun getAllChildren(obj: Any): Collection<Any> =
     when (obj) {
       is Resource -> obj.getAllChildren()
-      is BackboneElement -> obj.getAllChildren()
       is Element -> obj.getAllChildren()
       else -> emptyList()
     }
 
-  override fun canHaveChildren(obj: Any): Boolean =
-    obj is Resource || obj is BackboneElement || obj is Element
+  override fun canHaveChildren(obj: Any): Boolean = obj is Resource || obj is Element
 }

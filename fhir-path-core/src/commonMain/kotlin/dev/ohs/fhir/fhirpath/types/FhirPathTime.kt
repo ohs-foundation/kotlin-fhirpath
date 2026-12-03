@@ -67,12 +67,14 @@ data class FhirPathTime(val hour: Int, val minute: Int? = null, val second: BigD
   }
 
   fun compareTo(other: FhirPathTime): Int? {
-    if (precision != other.precision) {
-      return null
-    }
     hour.compareTo(other.hour).let { if (it != 0) return it }
-    minute?.compareTo(other.minute!!).let { if (it != 0) return it }
-    second?.compareTo(other.second!!).let { if (it != 0) return it }
+
+    if ((minute == null) != (other.minute == null)) return null
+    minute?.compareTo(other.minute!!)?.let { if (it != 0) return it }
+
+    if ((second == null) != (other.second == null)) return null
+    second?.compareTo(other.second!!)?.let { if (it != 0) return it }
+
     return 0
   }
 
