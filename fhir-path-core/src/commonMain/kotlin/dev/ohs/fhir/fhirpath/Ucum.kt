@@ -16,12 +16,17 @@
 
 package dev.ohs.fhir.fhirpath
 
+import com.ionspin.kotlin.bignum.decimal.BigDecimal
+import dev.ohs.fhir.fhirpath.types.FhirPathDecimal
 import dev.ohs.fhir.fhirpath.types.FhirPathQuantity
 import dev.ohs.fhir.fhirpath.types.toFhirPathDecimal
 import dev.ohs.fhir.fhirpath.ucum.BaseUnit
 import dev.ohs.fhir.fhirpath.ucum.Prefix
 import dev.ohs.fhir.fhirpath.ucum.Unit
-import kotlin.math.pow
+
+private val prefixesByLength = Prefix.entries.sortedByDescending { it.code.length }
+
+private val VARIABLE_CALENDAR_DURATIONS = setOf("year", "years", "month", "months")
 
 /**
  * Reduces this quantity to base UCUM units for FHIRPath `=` (equal) comparisons.
@@ -36,7 +41,7 @@ import kotlin.math.pow
  * See [specification](https://hl7.org/fhirpath/STU3/en/#time-valued-quantities).
  */
 fun FhirPathQuantity.toEqualCanonicalized(): FhirPathQuantity =
-  toEqualUcumDefiniteDuration().stripUcumPrefix().toCanonicalizedUcumUnit()
+  toEqualUcumDefiniteDuration().toCanonicalizedUcumUnit()
 
 /**
  * Reduces this quantity to base UCUM units for FHIRPath `~` (equivalent) comparisons.
@@ -49,24 +54,35 @@ fun FhirPathQuantity.toEqualCanonicalized(): FhirPathQuantity =
  * See [specification](https://hl7.org/fhirpath/STU3/en/#time-valued-quantities).
  */
 fun FhirPathQuantity.toEquivalentCanonicalized(): FhirPathQuantity =
-  toEquivalentUcumDefiniteDuration().stripUcumPrefix().toCanonicalizedUcumUnit()
+  toEquivalentUcumDefiniteDuration().toCanonicalizedUcumUnit()
 
 /** Returns true if the given unit string is a valid UCUM unit (base, derived, or prefixed). */
 internal fun isValidUcumUnit(unit: String): Boolean {
-  val unquotedUnit = unit.trim('\'')
-  if (Unit.fromString(unquotedUnit) != null || BaseUnit.fromString(unquotedUnit) != null) {
-    return true
+  val code = unit.removeSurrounding("'")
+  return isKnownUnit(code) || splitMetricPrefix(code) != null
+}
+
+private fun isKnownUnit(code: String): Boolean =
+  BaseUnit.fromString(code) != null || Unit.fromString(code) != null
+
+private fun isMetricUnit(code: String): Boolean =
+  BaseUnit.fromString(code) != null || Unit.fromString(code)?.isMetric == true
+
+/**
+ * Splits a metric UCUM prefix from [code] if [code] is not itself a known unit and the remaining
+ * suffix is a metric unit (base unit or derived unit with `isMetric == true`).
+ *
+ * Checks exact unit matches before prefix stripping so units like `Pa` (pascal) and `cd` (candela)
+ * are not misparsed as prefixed units (`P`+`a`, `c`+`d`).
+ */
+private fun splitMetricPrefix(code: String): Pair<Prefix, String>? {
+  if (isKnownUnit(code)) return null
+  for (prefix in prefixesByLength) {
+    if (!code.startsWith(prefix.code)) continue
+    val remainder = code.removePrefix(prefix.code)
+    if (isMetricUnit(remainder)) return prefix to remainder
   }
-  for (prefix in Prefix.entries) {
-    if (!unquotedUnit.startsWith(prefix.code)) continue
-    val codeWithoutPrefix = unquotedUnit.removePrefix(prefix.code)
-    if (
-      Unit.fromString(codeWithoutPrefix) != null || BaseUnit.fromString(codeWithoutPrefix) != null
-    ) {
-      return true
-    }
-  }
-  return false
+  return null
 }
 
 /**
@@ -131,57 +147,43 @@ private fun FhirPathQuantity.toEquivalentUcumDefiniteDuration(): FhirPathQuantit
 }
 
 /**
- * Returns a new quantity value equal to the original value with any UCUM prefix removed.
- *
- * For example:
- * - 1.0 'kg' -> 1000.0 'g'
- */
-private fun FhirPathQuantity.stripUcumPrefix(): FhirPathQuantity {
-  // TODO: Handle more complex UCUM strings
-  val code = unit?.stripSingleQuotes() ?: return this
-  for (prefix in Prefix.entries) {
-    if (!code.startsWith(prefix.code)) continue
-    val codeWithoutPrefix = code.removePrefix(prefix.code)
-    if (codeWithoutPrefix in (BaseUnit.entries.map { it.code } + Unit.entries.map { it.code })) {
-      return FhirPathQuantity(
-        value = value!! * 10.0.pow(prefix.power).toFhirPathDecimal(),
-        unit = "'$codeWithoutPrefix'",
-      )
-    }
-  }
-  return this
-}
-
-/**
- * Returns a new quantity value with a canonicalized unit string composed of base UCUM units.
+ * Returns a new quantity value with any metric UCUM prefix stripped and the unit reduced to its
+ * canonical base UCUM representation (or normalized if compound, e.g. `'g/m'` -> `'g.m-1'`).
  *
  * An exponent of 1 is omitted, matching UCUM's own tables and fhir-ucum (`g`, `m.s-2`, `m2`).
  *
  * For example:
- * - 1.0 'h' -> 3600.0 's'
- * - 1.0 'kg' -> 1000.0 'g'
- * - 1.0 'N' -> 1000.0 'g.m.s-2'
+ * - `1.0 'h'` -> `3600.0 's'`
+ * - `1.0 'kg'` -> `1000.0 'g'`
+ * - `1.0 'N'` -> `1000.0 'g.m.s-2'`
  */
 private fun FhirPathQuantity.toCanonicalizedUcumUnit(): FhirPathQuantity {
-  val unitCode = unit?.stripSingleQuotes() ?: return this
-  if (unitCode.isEmpty() || unit in listOf("year", "years", "month", "months")) return this
+  // TODO: Handle more complex UCUM strings
+  val currentValue = value ?: return this
+  val rawUnit = unit ?: return this
+  val code = rawUnit.removeSurrounding("'")
+  if (code.isEmpty() || rawUnit in VARIABLE_CALENDAR_DURATIONS) return this
 
-  // Process base units
+  val (scaledValue, unitCode) =
+    splitMetricPrefix(code)?.let { (prefix, remainder) ->
+      val prefixFactor =
+        FhirPathDecimal.fromBigDecimal(BigDecimal.fromIntWithExponent(1, prefix.power.toLong()))
+      (currentValue * prefixFactor) to remainder
+    } ?: (currentValue to code)
+
   BaseUnit.fromString(unitCode)?.let {
-    return FhirPathQuantity(value = value!!, unit = "'${it.code}'")
+    return FhirPathQuantity(value = scaledValue, unit = "'${it.code}'")
   }
 
-  // Process derived units
   Unit.fromString(unitCode)?.let {
-    return FhirPathQuantity(value = value!! * it.scalar.toFhirPathDecimal(), unit = "'${it.base}'")
+    return FhirPathQuantity(
+      value = scaledValue * it.scalar.toFhirPathDecimal(),
+      unit = "'${it.base}'",
+    )
   }
 
   // Normalize compound UCUM units (e.g., 'g/m' -> 'g.m-1')
-  return FhirPathQuantity(value = value, unit = formatUcumUnit(parseUcumUnit(unitCode)))
-}
-
-private fun String.stripSingleQuotes(): String {
-  return if (startsWith("'") && endsWith("'")) trim('\'') else this
+  return FhirPathQuantity(value = scaledValue, unit = formatUcumUnit(parseUcumUnit(unitCode)))
 }
 
 /**
