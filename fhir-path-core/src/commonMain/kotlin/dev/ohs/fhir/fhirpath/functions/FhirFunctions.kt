@@ -130,11 +130,14 @@ internal fun Collection<Any>.memberOf(
   if (terminologyService == null) return emptyList()
 
   fun codingMembership(coding: Any): ValueSetMembership {
-    // A Coding without a system or a code is not in any value set.
-    val system =
-      fhirModelNavigator.primitiveValue(coding, "system") ?: return ValueSetMembership.OUT
-    val code = fhirModelNavigator.primitiveValue(coding, "code") ?: return ValueSetMembership.OUT
-    return terminologyService.memberOf(valueSet, system, code)
+    val system = fhirModelNavigator.primitiveValue(coding, "system")
+    val code = fhirModelNavigator.primitiveValue(coding, "code")
+    // A Coding without a system or a code is not in any value set that can be found.
+    return if (system == null || code == null) {
+      terminologyService.memberOf(valueSet, system = null, code = null)
+    } else {
+      terminologyService.memberOf(valueSet, system, code)
+    }
   }
 
   val membership =
@@ -154,6 +157,7 @@ internal fun Collection<Any>.memberOf(
             .filterNotNull()
             .map(::codingMembership)
         when {
+          memberships.isEmpty() -> terminologyService.memberOf(valueSet, system = null, code = null)
           ValueSetMembership.IN in memberships -> ValueSetMembership.IN
           ValueSetMembership.UNKNOWN in memberships -> ValueSetMembership.UNKNOWN
           else -> ValueSetMembership.OUT

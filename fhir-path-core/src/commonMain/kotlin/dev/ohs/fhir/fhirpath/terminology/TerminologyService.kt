@@ -36,8 +36,10 @@ fun interface TerminologyService {
    *
    * @param valueSet The canonical URL of the value set, optionally with a `|version` suffix.
    * @param system The code system, or null if only a code is known.
+   * @param code The code, or null if the input has none. The result is then
+   *   [ValueSetMembership.OUT], or [ValueSetMembership.UNKNOWN] if the value set cannot be found.
    */
-  fun memberOf(valueSet: String, system: String?, code: String): ValueSetMembership
+  fun memberOf(valueSet: String, system: String?, code: String?): ValueSetMembership
 
   companion object
 }

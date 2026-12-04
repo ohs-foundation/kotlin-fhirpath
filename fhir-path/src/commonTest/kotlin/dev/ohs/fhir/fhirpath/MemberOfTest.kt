@@ -19,7 +19,6 @@ package dev.ohs.fhir.fhirpath
 import dev.ohs.fhir.fhirpath.terminology.TerminologyService
 import dev.ohs.fhir.model.r4.Resource
 import dev.ohs.fhir.model.r4.ValueSet
-import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.serialization.json.Json
@@ -49,6 +48,46 @@ private fun evaluate(engine: FhirPathEngine, case: MemberOfCase): String {
   val result = engine.evaluateExpression(case.expression, resource)
   return if (result.isEmpty()) "empty" else result.joinToString(",")
 }
+
+private const val ALPHA = "http://example.org/fhirpath-memberof/CodeSystem/alpha"
+
+/**
+ * A value set whose compose lists the code A1, with a modifier extension on the named element of
+ * the compose, and optionally an expansion that contains the code A2.
+ */
+private fun valueSetWithModifierExtension(element: String, expansion: Boolean): ValueSet {
+  fun modifierExtension(on: String) =
+    if (on == element) {
+      """"modifierExtension":[{"url":"http://example.org/fhirpath-memberof/modifier","valueBoolean":true}],"""
+    } else ""
+  val compose =
+    """{${modifierExtension("compose")}"include":[{${modifierExtension("include")}"system":"$ALPHA","concept":[{${modifierExtension("concept")}"code":"A1"}]}]}"""
+  val expansionJson =
+    if (expansion) {
+      ""","expansion":{"timestamp":"2026-01-01T00:00:00Z","contains":[{"system":"$ALPHA","code":"A2"}]}"""
+    } else ""
+  return jsonR4.decodeFromString(
+    """{"resourceType":"ValueSet","url":"http://example.org/fhirpath-memberof/ValueSet/modifier","status":"active","compose":$compose$expansionJson}"""
+  )
+}
+
+private fun engineFor(valueSet: ValueSet): FhirPathEngine =
+  FhirPathEngine.forR4 { terminologyService = TerminologyService.forR4(listOf(valueSet)) }
+
+/** Evaluates `memberOf` for a Coding with the code in the [ALPHA] code system. */
+private fun evaluate(engine: FhirPathEngine, code: String): String =
+  evaluate(
+    engine,
+    MemberOfCase(
+      id = "",
+      note = "",
+      resource =
+        """{"resourceType":"Observation","status":"final","code":{"coding":[{"system":"$ALPHA","code":"$code"}]}}""",
+      expression =
+        "Observation.code.coding.memberOf('http://example.org/fhirpath-memberof/ValueSet/modifier')",
+      hl7Result = "",
+    ),
+  )
 
 class MemberOfTest {
 
@@ -93,8 +132,6 @@ class MemberOfTest {
     assertEquals(listOf<Any>(true), engine.evaluateExpression(case.expression, resource).toList())
   }
 
-  // FhirR5ComplexType.fromObject resolves a Coding as Base, so memberOf sees an unsupported type.
-  @Ignore
   @Test
   fun memberOf_r5() {
     val valueSets =
@@ -103,6 +140,36 @@ class MemberOfTest {
     val case = memberOfCases.first()
     val resource = jsonR4.decodeFromString<dev.ohs.fhir.model.r5.Resource>(case.resource)
     assertEquals(listOf<Any>(true), engine.evaluateExpression(case.expression, resource).toList())
+  }
+
+  @Test
+  fun memberOf_inputWithoutCode_unknownValueSet_returnsEmpty() {
+    // A Coding without a system, a Coding without a code and a CodeableConcept without codings.
+    val results =
+      listOf("S007", "S008", "S012").map { id ->
+        val case = memberOfCases.first { it.id == id }
+        val expression =
+          case.expression.substringBefore(".memberOf(") +
+            ".memberOf('http://example.org/fhirpath-memberof/ValueSet/does-not-exist')"
+        evaluate(engine, case.copy(expression = expression))
+      }
+    assertEquals(listOf("empty", "empty", "empty"), results)
+  }
+
+  @Test
+  fun memberOf_composeWithModifierExtension_withoutExpansion_returnsEmpty() {
+    val results =
+      listOf("compose", "include", "concept").map { element ->
+        evaluate(engineFor(valueSetWithModifierExtension(element, expansion = false)), "A1")
+      }
+    assertEquals(listOf("empty", "empty", "empty"), results)
+  }
+
+  @Test
+  fun memberOf_composeWithModifierExtension_withExpansion_answersFromExpansion() {
+    val engine = engineFor(valueSetWithModifierExtension("compose", expansion = true))
+    // A1 is in the compose only, A2 in the expansion only.
+    assertEquals(listOf("false", "true"), listOf(evaluate(engine, "A1"), evaluate(engine, "A2")))
   }
 
   @Test

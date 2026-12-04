@@ -29,7 +29,8 @@ import dev.ohs.fhir.fhirpath.terminology.ValueSetMembership.UNKNOWN
  * A code is in a value set if it is in `expansion.contains`, or in a `compose.include` that lists
  * its concepts. `compose.include.valueSet` is followed if the imported value set is in the
  * collection. An include that selects by filter, or takes a whole code system, cannot be evaluated
- * and gives [UNKNOWN] unless the value set has an expansion.
+ * and gives [UNKNOWN] unless the value set has an expansion. The same holds for a `compose` with a
+ * modifier extension.
  */
 class ValueSetTerminologyService(
   valueSets: Collection<Any>,
@@ -39,8 +40,12 @@ class ValueSetTerminologyService(
   private val valueSetsByUrl: Map<String, List<Any>> =
     valueSets.filter { url(it) != null }.groupBy { url(it)!! }
 
-  override fun memberOf(valueSet: String, system: String?, code: String): ValueSetMembership =
-    membership(valueSet, system, code, visited = emptySet())
+  override fun memberOf(valueSet: String, system: String?, code: String?): ValueSetMembership =
+    when {
+      code != null -> membership(valueSet, system, code, visited = emptySet())
+      resolve(valueSet) == null -> UNKNOWN
+      else -> OUT
+    }
 
   private fun membership(
     canonical: String,
@@ -88,6 +93,7 @@ class ValueSetTerminologyService(
     code: String,
     visited: Set<String>,
   ): ValueSetMembership {
+    if (hasModifierExtension(compose)) return UNKNOWN
     val included = anyOf(children(compose, "include").map { conceptSet(it, system, code, visited) })
     if (included != IN) return included
     return when (
@@ -106,6 +112,14 @@ class ValueSetTerminologyService(
     code: String,
     visited: Set<String>,
   ): ValueSetMembership {
+    if (
+      hasModifierExtension(conceptSet) ||
+        (children(conceptSet, "concept") + children(conceptSet, "filter")).any {
+          hasModifierExtension(it)
+        }
+    ) {
+      return UNKNOWN
+    }
     val memberships =
       children(conceptSet, "valueSet").map { imported ->
         val canonical = imported as? String ?: fhirModelNavigator.accessProperty(imported, "value")
@@ -144,6 +158,10 @@ class ValueSetTerminologyService(
       UNKNOWN in memberships -> UNKNOWN
       else -> OUT
     }
+
+  /** A modifier extension can change the meaning of the element that has it. */
+  private fun hasModifierExtension(element: Any): Boolean =
+    children(element, "modifierExtension").isNotEmpty()
 
   private fun children(obj: Any, propertyName: String): List<Any> =
     (fhirModelNavigator.accessProperty(obj, propertyName) as? List<*>).orEmpty().filterNotNull()
