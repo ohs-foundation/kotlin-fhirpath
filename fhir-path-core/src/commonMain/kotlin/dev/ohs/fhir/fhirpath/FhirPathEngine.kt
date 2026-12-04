@@ -19,6 +19,7 @@ package dev.ohs.fhir.fhirpath
 import dev.ohs.fhir.fhirpath.model.FhirModelNavigator
 import dev.ohs.fhir.fhirpath.parsers.fhirpathLexer
 import dev.ohs.fhir.fhirpath.parsers.fhirpathParser
+import dev.ohs.fhir.fhirpath.terminology.TerminologyService
 import dev.ohs.fhir.fhirpath.types.FhirPathTypeResolver
 import kotlin.concurrent.Volatile
 import org.antlr.v4.kotlinruntime.BailErrorStrategy
@@ -41,6 +42,9 @@ class FhirPathEngine(
   class Config {
     var strictMode: Boolean = false
     var cacheParsedExpressions: Boolean = true
+
+    /** Evaluates terminology functions such as `memberOf`, or null if there is none. */
+    var terminologyService: TerminologyService? = null
   }
 
   var traces: Map<String, List<TraceEntry>> = emptyMap()
@@ -83,6 +87,7 @@ class FhirPathEngine(
         fhirPathTypeResolver = fhirPathTypeResolver,
         fhirModelNavigator = fhirModelNavigator,
         strictMode = config.strictMode,
+        terminologyService = config.terminologyService,
         context = base,
         variables = variables,
       )
