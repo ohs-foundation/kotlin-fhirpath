@@ -17,6 +17,7 @@
 package dev.ohs.fhir.fhirpath.functions
 
 import dev.ohs.fhir.fhirpath.operators.itemsEqual
+import dev.ohs.fhir.fhirpath.toFhirPathType
 import dev.ohs.fhir.fhirpath.types.FhirPathTypeResolver
 
 /** See [specification](https://hl7.org/fhirpath/STU3/en/#empty--boolean). */
@@ -25,16 +26,27 @@ internal fun Collection<Any>.empty(): Collection<Boolean> = listOf(isEmpty())
 // exists() and all() are implemented as higher-order functions in FhirPathEvaluator.kt
 
 /** See [specification](https://hl7.org/fhirpath/STU3/en/#alltrue--boolean). */
-internal fun Collection<Boolean>.allTrue(): Collection<Boolean> = listOf(all { it })
+internal fun Collection<Any>.allTrue(
+  fhirPathTypeResolver: FhirPathTypeResolver
+): Collection<Boolean> = listOf(map { it.toBooleanItem(fhirPathTypeResolver) }.all { it })
 
 /** See [specification](https://hl7.org/fhirpath/STU3/en/#anytrue--boolean). */
-internal fun Collection<Boolean>.anyTrue(): Collection<Boolean> = listOf(any { it })
+internal fun Collection<Any>.anyTrue(
+  fhirPathTypeResolver: FhirPathTypeResolver
+): Collection<Boolean> = listOf(map { it.toBooleanItem(fhirPathTypeResolver) }.any { it })
 
 /** See [specification](https://hl7.org/fhirpath/STU3/en/#allfalse--boolean). */
-internal fun Collection<Boolean>.allFalse(): Collection<Boolean> = listOf(all { !it })
+internal fun Collection<Any>.allFalse(
+  fhirPathTypeResolver: FhirPathTypeResolver
+): Collection<Boolean> = listOf(map { it.toBooleanItem(fhirPathTypeResolver) }.all { !it })
 
 /** See [specification](https://hl7.org/fhirpath/STU3/en/#anyfalse--boolean). */
-internal fun Collection<Boolean>.anyFalse(): Collection<Boolean> = listOf(any { !it })
+internal fun Collection<Any>.anyFalse(
+  fhirPathTypeResolver: FhirPathTypeResolver
+): Collection<Boolean> = listOf(map { it.toBooleanItem(fhirPathTypeResolver) }.any { !it })
+
+private fun Any.toBooleanItem(fhirPathTypeResolver: FhirPathTypeResolver): Boolean =
+  toFhirPathType(fhirPathTypeResolver) as? Boolean ?: error("Expected Boolean item but got: $this")
 
 /** See [specification](https://hl7.org/fhirpath/STU3/en/#subsetofother--collection--boolean). */
 internal fun Collection<Any>.subsetOf(
