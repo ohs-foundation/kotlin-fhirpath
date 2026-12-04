@@ -37,6 +37,14 @@ fun FhirPathDecimal.Companion.fromFhirR4Decimal(
   return fromString(fhirDecimal.toString())
 }
 
+private val quantityToFhirPathQuantity: (Any) -> Any? = {
+  (it as dev.ohs.fhir.model.r4.Quantity).let {
+    val value = it.value?.value?.let { FhirPathDecimal.fromFhirR4Decimal(it) } ?: return@let null
+    val unit = it.code?.value ?: it.unit?.value ?: return@let null
+    FhirPathQuantity(value = value, unit = unit)
+  }
+}
+
 private val fhirR4TypeToFhirPathType =
   mapOf<FhirType, Pair<FhirPathSystemType, (element: Any) -> Any?>>(
     // FHIR R4 primitive types
@@ -46,6 +54,10 @@ private val fhirR4TypeToFhirPathType =
       (FhirPathSystemType.STRING to { it -> (it as dev.ohs.fhir.model.r4.String).value }),
     FhirR4PrimitiveType.Uri to
       (FhirPathSystemType.STRING to { it -> (it as dev.ohs.fhir.model.r4.Uri).value }),
+    FhirR4PrimitiveType.Url to
+      (FhirPathSystemType.STRING to { it -> (it as dev.ohs.fhir.model.r4.Url).value }),
+    FhirR4PrimitiveType.Canonical to
+      (FhirPathSystemType.STRING to { it -> (it as dev.ohs.fhir.model.r4.Canonical).value }),
     FhirR4PrimitiveType.Code to
       (FhirPathSystemType.STRING to
         { it ->
@@ -65,6 +77,8 @@ private val fhirR4TypeToFhirPathType =
       (FhirPathSystemType.STRING to { it -> (it as dev.ohs.fhir.model.r4.Markdown).value }),
     FhirR4PrimitiveType.Base64Binary to
       (FhirPathSystemType.STRING to { it -> (it as dev.ohs.fhir.model.r4.Base64Binary).value }),
+    FhirR4PrimitiveType.Xhtml to
+      (FhirPathSystemType.STRING to { it -> (it as dev.ohs.fhir.model.r4.Xhtml).value }),
     FhirR4PrimitiveType.Integer to
       (FhirPathSystemType.INTEGER to { it -> (it as dev.ohs.fhir.model.r4.Integer).value }),
     FhirR4PrimitiveType.UnsignedInt to
@@ -88,6 +102,13 @@ private val fhirR4TypeToFhirPathType =
             FhirPathDateTime.fromFhirR4DateTime(it)
           }
         }),
+    FhirR4PrimitiveType.Instant to
+      (FhirPathSystemType.DATETIME to
+        { it ->
+          (it as dev.ohs.fhir.model.r4.Instant).value?.let {
+            FhirPathDateTime.fromFhirR4DateTime(it)
+          }
+        }),
     FhirR4PrimitiveType.Time to
       (FhirPathSystemType.TIME to
         { it ->
@@ -95,16 +116,11 @@ private val fhirR4TypeToFhirPathType =
         }),
 
     // FHIR R4 complex types
-    FhirR4ComplexType.Quantity to
-      (FhirPathSystemType.QUANTITY to
-        {
-          (it as dev.ohs.fhir.model.r4.Quantity).let {
-            val value =
-              it.value?.value?.let { FhirPathDecimal.fromFhirR4Decimal(it) } ?: return@let null
-            val unit = it.code?.value ?: it.unit?.value ?: return@let null
-            FhirPathQuantity(value = value, unit = unit)
-          }
-        }),
+    FhirR4ComplexType.Quantity to (FhirPathSystemType.QUANTITY to quantityToFhirPathQuantity),
+    FhirR4ComplexType.Age to (FhirPathSystemType.QUANTITY to quantityToFhirPathQuantity),
+    FhirR4ComplexType.Count to (FhirPathSystemType.QUANTITY to quantityToFhirPathQuantity),
+    FhirR4ComplexType.Distance to (FhirPathSystemType.QUANTITY to quantityToFhirPathQuantity),
+    FhirR4ComplexType.Duration to (FhirPathSystemType.QUANTITY to quantityToFhirPathQuantity),
   )
 
 object FhirR4TypeResolver : FhirPathTypeResolver() {
