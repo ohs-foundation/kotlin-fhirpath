@@ -68,7 +68,10 @@ internal fun Collection<Any>.substring(
   }
 
   if (length != null) {
-    val endIndex = min(start + length, input.length)
+    if (length <= 0) {
+      return listOf("")
+    }
+    val endIndex = start + min(length, input.length - start)
     return listOf(input.substring(start, endIndex))
   }
 

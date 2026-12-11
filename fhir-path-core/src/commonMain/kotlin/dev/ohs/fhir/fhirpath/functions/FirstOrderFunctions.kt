@@ -62,13 +62,19 @@ internal fun Collection<Any>.invoke(
     "last" -> this.lastFun()
     "tail" -> this.drop(1) // Use Kotlin's drop()
     "skip" -> {
+      check(params.size <= 1) { "skip() cannot be called with a collection of more than 1 item" }
+      val numItem = params.singleOrNull() ?: return emptyList()
       val num =
-        params.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) as? Int ?: return emptyList()
+        numItem.toFhirPathType(fhirPathTypeResolver) as? Int
+          ?: error("skip() argument must be an Integer, was: $numItem")
       if (num <= 0) this else this.drop(num)
     }
     "take" -> {
+      check(params.size <= 1) { "take() cannot be called with a collection of more than 1 item" }
+      val numItem = params.singleOrNull() ?: return emptyList()
       val num =
-        params.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) as? Int ?: return emptyList()
+        numItem.toFhirPathType(fhirPathTypeResolver) as? Int
+          ?: error("take() argument must be an Integer, was: $numItem")
       if (num <= 0) emptyList() else this.take(num)
     }
     "intersect" -> this.intersectFun(params, fhirPathTypeResolver)

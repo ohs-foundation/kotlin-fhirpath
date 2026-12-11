@@ -235,6 +235,13 @@ class FhirPrimitiveUnwrappingTest {
     )
   }
 
+  @Test
+  fun `allTrue throws on non-boolean item`() {
+    assertFailsWith<IllegalStateException> {
+      engineR4.evaluateExpression("name.first().family.allTrue()", inactivePatient)
+    }
+  }
+
   // Math, polarity, and string concatenation
 
   @Test
@@ -243,6 +250,10 @@ class FhirPrimitiveUnwrappingTest {
       listOf(2),
       engineR4.evaluateExpression("5 div multipleBirth", inactivePatient).toList(),
     )
+    assertEquals(
+      listOf(1),
+      engineR4.evaluateExpression("multipleBirth div 2", inactivePatient).toList(),
+    )
   }
 
   @Test
@@ -250,6 +261,10 @@ class FhirPrimitiveUnwrappingTest {
     assertEquals(
       listOf(1),
       engineR4.evaluateExpression("5 mod multipleBirth", inactivePatient).toList(),
+    )
+    assertEquals(
+      listOf(2),
+      engineR4.evaluateExpression("multipleBirth mod 3", inactivePatient).toList(),
     )
   }
 
@@ -279,6 +294,10 @@ class FhirPrimitiveUnwrappingTest {
       listOf("Alpha!"),
       engineR4.evaluateExpression("name.first().family & '!'", inactivePatient).toList(),
     )
+    assertEquals(
+      listOf("!Alpha"),
+      engineR4.evaluateExpression("'!' & name.first().family", inactivePatient).toList(),
+    )
   }
 
   // Indexing and subsetting
@@ -292,9 +311,32 @@ class FhirPrimitiveUnwrappingTest {
   }
 
   @Test
-  fun `indexer returns empty for out-of-bounds and negative indices`() {
+  fun `indexer returns empty for out-of-bounds index`() {
     assertEquals(emptyList(), engineR4.evaluateExpression("name[99]", inactivePatient).toList())
+  }
+
+  @Test
+  fun `indexer returns empty for negative index`() {
     assertEquals(emptyList(), engineR4.evaluateExpression("name[-1]", inactivePatient).toList())
+  }
+
+  @Test
+  fun `indexer returns empty for empty index`() {
+    assertEquals(emptyList(), engineR4.evaluateExpression("name[{}]", inactivePatient).toList())
+  }
+
+  @Test
+  fun `indexer throws on non-integer index`() {
+    assertFailsWith<IllegalStateException> {
+      engineR4.evaluateExpression("name['1']", inactivePatient)
+    }
+  }
+
+  @Test
+  fun `indexer throws on multi-item index`() {
+    assertFailsWith<IllegalStateException> {
+      engineR4.evaluateExpression("name[0 | 1]", inactivePatient)
+    }
   }
 
   @Test
@@ -318,6 +360,28 @@ class FhirPrimitiveUnwrappingTest {
   }
 
   @Test
+  fun `skip returns empty for empty count`() {
+    assertEquals(
+      emptyList(),
+      engineR4.evaluateExpression("name.skip({})", inactivePatient).toList(),
+    )
+  }
+
+  @Test
+  fun `skip throws on non-integer argument`() {
+    assertFailsWith<IllegalStateException> {
+      engineR4.evaluateExpression("name.skip('1')", inactivePatient)
+    }
+  }
+
+  @Test
+  fun `skip throws on multi-item argument`() {
+    assertFailsWith<IllegalStateException> {
+      engineR4.evaluateExpression("name.skip(1 | 2)", inactivePatient)
+    }
+  }
+
+  @Test
   fun `take unwraps FHIR integer`() {
     assertEquals(
       listOf("Alpha", "Beta"),
@@ -334,6 +398,28 @@ class FhirPrimitiveUnwrappingTest {
     assertEquals(emptyList(), engineR4.evaluateExpression("name.take(0)", inactivePatient).toList())
   }
 
+  @Test
+  fun `take returns empty for empty count`() {
+    assertEquals(
+      emptyList(),
+      engineR4.evaluateExpression("name.take({})", inactivePatient).toList(),
+    )
+  }
+
+  @Test
+  fun `take throws on non-integer argument`() {
+    assertFailsWith<IllegalStateException> {
+      engineR4.evaluateExpression("name.take('1')", inactivePatient)
+    }
+  }
+
+  @Test
+  fun `take throws on multi-item argument`() {
+    assertFailsWith<IllegalStateException> {
+      engineR4.evaluateExpression("name.take(1 | 2)", inactivePatient)
+    }
+  }
+
   // Function arguments
 
   @Test
@@ -346,6 +432,18 @@ class FhirPrimitiveUnwrappingTest {
           inactivePatient,
         )
         .toList(),
+    )
+  }
+
+  @Test
+  fun `substring returns empty string for non-positive length`() {
+    assertEquals(
+      listOf(""),
+      engineR4.evaluateExpression("'abcdefg'.substring(3, -1)", inactivePatient).toList(),
+    )
+    assertEquals(
+      listOf(""),
+      engineR4.evaluateExpression("'abcdefg'.substring(3, 0)", inactivePatient).toList(),
     )
   }
 
