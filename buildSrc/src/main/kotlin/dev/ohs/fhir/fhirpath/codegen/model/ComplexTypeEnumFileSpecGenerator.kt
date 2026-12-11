@@ -23,6 +23,7 @@ import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.KModifier
 import com.squareup.kotlinpoet.PropertySpec
 import com.squareup.kotlinpoet.TypeSpec
+import com.squareup.kotlinpoet.joinToCode
 import dev.ohs.fhir.fhirpath.codegen.model.schema.StructureDefinition
 import dev.ohs.fhir.fhirpath.codegen.model.schema.StructureDefinition.Kind
 import dev.ohs.fhir.fhirpath.codegen.model.schema.sortedSubtypesFirst
@@ -69,6 +70,13 @@ object ComplexTypeEnumFileSpecGenerator {
               }
             }
           }
+          .addProperty(
+            structureDefinitions.buildBaseTypePropertySpec(
+              fhirPathPackageName = fhirPathPackageName,
+              fhirVersion = fhirVersion,
+              enumConstantName = { it.name },
+            )
+          )
           .addType(
             TypeSpec.companionObjectBuilder()
               .addFunction(
@@ -116,4 +124,71 @@ object ComplexTypeEnumFileSpecGenerator {
       )
       .build()
   }
+}
+
+internal fun List<StructureDefinition>.buildBaseTypePropertySpec(
+  fhirPathPackageName: String,
+  fhirVersion: String,
+  enumConstantName: (StructureDefinition) -> String,
+): PropertySpec {
+  val fhirTypeClass = ClassName(fhirPathPackageName, "FhirType")
+  val fhirAbstractTypeClass = ClassName(fhirPathPackageName, "FhirAbstractType")
+  val fhirVersionClass = ClassName(fhirPathPackageName, "FhirVersion")
+  val fhirVersionName = fhirVersion.uppercase()
+
+  val definitionsByUrl = associateBy { it.url }
+
+  fun baseExpr(baseUrl: String): CodeBlock {
+    val baseDef = definitionsByUrl[baseUrl]
+    return if (baseDef != null) {
+      CodeBlock.of("%N", enumConstantName(baseDef))
+    } else {
+      val baseName = baseUrl.substringAfterLast('/')
+      CodeBlock.of(
+        "%T(%S, %T.%N)",
+        fhirAbstractTypeClass,
+        baseName,
+        fhirVersionClass,
+        fhirVersionName,
+      )
+    }
+  }
+
+  val groupedByBaseUrl = groupBy { def ->
+    requireNotNull(def.baseDefinition) { "Missing baseDefinition for ${def.name}" }
+  }
+
+  // Use the most common base type as the `else` branch for readability.
+  val defaultEntry =
+    groupedByBaseUrl.entries.maxWith(
+      compareBy<Map.Entry<String, List<StructureDefinition>>> { it.value.size }.thenBy { it.key }
+    )
+  val otherEntries =
+    groupedByBaseUrl.entries
+      .filter { it.key != defaultEntry.key }
+      .sortedBy { it.key.substringAfterLast('/') }
+
+  val getterBody =
+    if (otherEntries.isEmpty()) {
+      baseExpr(defaultEntry.key)
+    } else {
+      CodeBlock.builder()
+        .beginControlFlow("when (this)")
+        .apply {
+          for ((baseUrl, subtypes) in otherEntries) {
+            addStatement(
+              "%L -> %L",
+              subtypes.map { CodeBlock.of("%N", enumConstantName(it)) }.joinToCode(", "),
+              baseExpr(baseUrl),
+            )
+          }
+          addStatement("else -> %L", baseExpr(defaultEntry.key))
+        }
+        .endControlFlow()
+        .build()
+    }
+
+  return PropertySpec.builder("baseType", fhirTypeClass, KModifier.OVERRIDE)
+    .getter(FunSpec.getterBuilder().addStatement("return %L", getterBody).build())
+    .build()
 }

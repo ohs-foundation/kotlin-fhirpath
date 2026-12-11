@@ -181,16 +181,25 @@ internal fun subtraction(
 }
 
 /** See [specification](https://hl7.org/fhirpath/STU3/en/#div). */
-internal fun div(left: Collection<Any>, right: Collection<Any>): Collection<Any> {
+internal fun div(
+  left: Collection<Any>,
+  right: Collection<Any>,
+  fhirPathTypeResolver: FhirPathTypeResolver,
+): Collection<Any> {
   val leftDecimal =
-    when (val leftItem = left.singleOrNull() ?: return emptyList()) {
+    when (
+      val leftItem = left.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) ?: return emptyList()
+    ) {
       is Int -> leftItem.toFhirPathDecimal()
       is Long -> leftItem.toFhirPathDecimal()
       is FhirPathDecimal -> leftItem
       else -> error("Operand of div must be a number")
     }
   val rightDecimal =
-    when (val rightItem = right.singleOrNull() ?: return emptyList()) {
+    when (
+      val rightItem =
+        right.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) ?: return emptyList()
+    ) {
       is Int -> rightItem.toFhirPathDecimal()
       is Long -> rightItem.toFhirPathDecimal()
       is FhirPathDecimal -> rightItem
@@ -203,8 +212,12 @@ internal fun div(left: Collection<Any>, right: Collection<Any>): Collection<Any>
 }
 
 /** See [specification](https://hl7.org/fhirpath/STU3/en/#mod). */
-internal fun mod(left: Collection<Any>, right: Collection<Any>): Collection<Any> {
-  val leftItem = left.singleOrNull() ?: return emptyList()
+internal fun mod(
+  left: Collection<Any>,
+  right: Collection<Any>,
+  fhirPathTypeResolver: FhirPathTypeResolver,
+): Collection<Any> {
+  val leftItem = left.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) ?: return emptyList()
   val leftDecimal =
     when (leftItem) {
       is Int -> leftItem.toFhirPathDecimal()
@@ -212,7 +225,7 @@ internal fun mod(left: Collection<Any>, right: Collection<Any>): Collection<Any>
       is FhirPathDecimal -> leftItem
       else -> error("Operand of mod must be a number")
     }
-  val rightItem = right.singleOrNull() ?: return emptyList()
+  val rightItem = right.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) ?: return emptyList()
   val rightDecimal =
     when (rightItem) {
       is Int -> rightItem.toFhirPathDecimal()
@@ -236,11 +249,15 @@ internal fun mod(left: Collection<Any>, right: Collection<Any>): Collection<Any>
 }
 
 /** See [specification](https://hl7.org/fhirpath/STU3/en/#-string-concatenation). */
-internal fun concat(left: Collection<Any>, right: Collection<Any>): Collection<Any> {
+internal fun concat(
+  left: Collection<Any>,
+  right: Collection<Any>,
+  fhirPathTypeResolver: FhirPathTypeResolver,
+): Collection<Any> {
   check(left.size <= 1) { "& cannot be called on a collection with more than 1 item" }
   check(right.size <= 1) { "& cannot be called on a collection with more than 1 item" }
 
-  val leftString = (left.singleOrNull() as String?) ?: ""
-  val rightString: String = (right.singleOrNull() as String?) ?: ""
+  val leftString = (left.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) as String?) ?: ""
+  val rightString = (right.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) as String?) ?: ""
   return listOf(leftString + rightString)
 }

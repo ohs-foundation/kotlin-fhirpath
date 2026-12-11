@@ -16,7 +16,6 @@
 
 package dev.ohs.fhir.fhirpath.operators
 
-import dev.ohs.fhir.fhirpath.toFhirPathType
 import dev.ohs.fhir.fhirpath.types.FhirPathType
 import dev.ohs.fhir.fhirpath.types.FhirPathTypeResolver
 
@@ -43,7 +42,7 @@ internal fun Collection<Any>.ofType(
   val targetType = params.single() as? FhirPathType ?: return emptyList()
   return filter { item ->
     val type = fhirPathTypeResolver.resolveFromObject(item)
-    type != null && (type == targetType || type.typeName == targetType.typeName)
+    type != null && type.isSubtypeOf(targetType)
   }
 }
 
@@ -58,18 +57,9 @@ internal fun Collection<Any>.`as`(
   val type = fhirPathTypeResolver.resolveFromObject(item)
   val targetType = params.single() as? FhirPathType ?: return emptyList()
 
-  if (type != null && (type == targetType || type.typeName == targetType.typeName)) {
-    return this
+  return if (type != null && type.isSubtypeOf(targetType)) {
+    this
+  } else {
+    emptyList()
   }
-
-  val converted = item.toFhirPathType(fhirPathTypeResolver)
-  val convertedType = fhirPathTypeResolver.resolveFromObject(converted)
-  if (
-    convertedType != null &&
-      (convertedType == targetType || convertedType.typeName == targetType.typeName)
-  ) {
-    return listOf(converted)
-  }
-
-  return emptyList()
 }
