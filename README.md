@@ -310,12 +310,12 @@ workloads with one-off expressions, caching can be disabled by passing
 
 `resolve()` finds a reference to a contained resource (`#id`) in the resource the expression is
 evaluated on. This library holds no other resources, so any other reference is passed to
-`resolveReference`, with the reference (null for a `Reference` without one) and the `Reference` or
-string itself. The item is ignored if `resolveReference` returns null or is not set.
+`resolveReference`. The item is ignored if `resolveReference` returns null or is not set, or if it
+is a `Reference` without a reference.
 
 ```kotlin
 val fhirPathEngine = FhirPathEngine.forR4 {
-  resolveReference = { reference, item -> resources[reference] }
+  resolveReference = { reference -> resources[reference] }
 }
 fhirPathEngine.evaluateExpression("Observation.subject.where(resolve() is Patient)", observation)
 ```

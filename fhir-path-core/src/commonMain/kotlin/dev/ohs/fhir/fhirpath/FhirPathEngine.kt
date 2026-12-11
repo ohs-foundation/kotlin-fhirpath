@@ -42,11 +42,8 @@ class FhirPathEngine(
     var strictMode: Boolean = false
     var cacheParsedExpressions: Boolean = true
 
-    /**
-     * Returns the resource that `resolve()` finds for a Reference or string, given its reference
-     * (null for a Reference without one) and the item itself, or null if there is none.
-     */
-    var resolveReference: ((reference: String?, item: Any) -> Any?)? = null
+    /** Returns the resource that `resolve()` finds for a reference, or null if there is none. */
+    var resolveReference: ((reference: String) -> Any?)? = null
   }
 
   var traces: Map<String, List<TraceEntry>> = emptyMap()

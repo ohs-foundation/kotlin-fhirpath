@@ -18,7 +18,6 @@ package dev.ohs.fhir.fhirpath
 
 import dev.ohs.fhir.model.r4.Device
 import dev.ohs.fhir.model.r4.Patient
-import dev.ohs.fhir.model.r4.Reference
 import dev.ohs.fhir.model.r4.Resource
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -47,11 +46,11 @@ class ResolveTest {
       "http://example.org/fhir/Patient/p3" to Patient(id = "p3"),
       "Device/d1" to Device(id = "d1"),
     )
-  private val calls = mutableListOf<Pair<String?, Any>>()
+  private val calls = mutableListOf<String>()
   private val fhirPathEngine =
     FhirPathEngine.forR4 {
-      resolveReference = { reference, item ->
-        calls += reference to item
+      resolveReference = { reference ->
+        calls += reference
         resources[reference]
       }
     }
@@ -91,11 +90,10 @@ class ResolveTest {
   }
 
   @Test
-  fun `passes a relative reference and the Reference to resolveReference`() {
+  fun `passes a relative reference to resolveReference`() {
     val resource = observation("""{"reference": "Patient/p2"}""")
     assertEquals(listOf("p2"), ids("Observation.subject.resolve().id", resource))
-    assertEquals("Patient/p2", calls.single().first)
-    assertEquals("Patient/p2", ((calls.single().second as Reference).reference?.value))
+    assertEquals(listOf("Patient/p2"), calls)
   }
 
   @Test
@@ -110,15 +108,13 @@ class ResolveTest {
   }
 
   @Test
-  fun `passes a Reference without a reference to resolveReference`() {
+  fun `ignores a Reference without a reference`() {
     val resource =
       observation(
         """{"type": "Patient", "identifier": {"system": "urn:example", "value": "123"}}"""
       )
     assertEquals(emptyList(), ids("Observation.subject.resolve()", resource))
-    val (reference, item) = calls.single()
-    assertEquals(null, reference)
-    assertEquals("Patient", (item as Reference).type?.value)
+    assertEquals(emptyList(), calls)
   }
 
   @Test
@@ -139,7 +135,7 @@ class ResolveTest {
   @Test
   fun `resolves a string`() {
     assertEquals(listOf("p2"), ids("'Patient/p2'.resolve().id", null))
-    assertEquals("Patient/p2", calls.single().second)
+    assertEquals(listOf("Patient/p2"), calls)
   }
 
   @Test
@@ -150,6 +146,36 @@ class ResolveTest {
         "Observation.subject.reference.resolve().id",
         observation("""{"reference": "Patient/p2"}"""),
       ),
+    )
+  }
+
+  @Test
+  fun `resolves a canonical and a url`() {
+    val questionnaireResponse: Resource =
+      json.decodeFromString(
+        """
+        {
+          "resourceType": "QuestionnaireResponse",
+          "status": "completed",
+          "questionnaire": "http://example.org/fhir/Questionnaire/q1"
+        }
+        """
+      )
+    val documentReference: Resource =
+      json.decodeFromString(
+        """
+        {
+          "resourceType": "DocumentReference",
+          "status": "current",
+          "content": [{"attachment": {"url": "http://example.org/fhir/Binary/b1"}}]
+        }
+        """
+      )
+    ids("QuestionnaireResponse.questionnaire.resolve()", questionnaireResponse)
+    ids("DocumentReference.content.attachment.url.resolve()", documentReference)
+    assertEquals(
+      listOf("http://example.org/fhir/Questionnaire/q1", "http://example.org/fhir/Binary/b1"),
+      calls,
     )
   }
 
