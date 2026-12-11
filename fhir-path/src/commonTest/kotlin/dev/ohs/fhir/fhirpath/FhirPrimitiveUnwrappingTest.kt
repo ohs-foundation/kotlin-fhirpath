@@ -79,7 +79,7 @@ class FhirPrimitiveUnwrappingTest {
   // Boolean operators
 
   @Test
-  fun `not() unwraps FHIR boolean`() {
+  fun `not unwraps FHIR boolean`() {
     assertEquals(
       listOf(true),
       engineR4.evaluateExpression("active.not()", inactivePatient).toList(),
@@ -138,7 +138,7 @@ class FhirPrimitiveUnwrappingTest {
   // Higher-order boolean criteria
 
   @Test
-  fun `iif() unwraps FHIR boolean criterion`() {
+  fun `iif unwraps FHIR boolean criterion`() {
     assertEquals(
       listOf("no"),
       engineR4.evaluateExpression("iif(active, 'yes', 'no')", inactivePatient).toList(),
@@ -150,7 +150,7 @@ class FhirPrimitiveUnwrappingTest {
   }
 
   @Test
-  fun `where() unwraps FHIR boolean criterion`() {
+  fun `where unwraps FHIR boolean criterion`() {
     assertEquals(
       emptyList(),
       engineR4.evaluateExpression("Patient.where(active)", inactivePatient).toList(),
@@ -162,7 +162,7 @@ class FhirPrimitiveUnwrappingTest {
   }
 
   @Test
-  fun `exists() unwraps FHIR boolean criterion`() {
+  fun `exists unwraps FHIR boolean criterion`() {
     assertEquals(
       listOf(false),
       engineR4.evaluateExpression("Patient.exists(active)", inactivePatient).toList(),
@@ -174,7 +174,7 @@ class FhirPrimitiveUnwrappingTest {
   }
 
   @Test
-  fun `all() unwraps FHIR boolean criterion`() {
+  fun `all unwraps FHIR boolean criterion`() {
     assertEquals(
       listOf(false),
       engineR4.evaluateExpression("Patient.all(active)", inactivePatient).toList(),
@@ -188,7 +188,7 @@ class FhirPrimitiveUnwrappingTest {
   // Boolean existence aggregates
 
   @Test
-  fun `allTrue() unwraps FHIR boolean`() {
+  fun `allTrue unwraps FHIR boolean`() {
     assertEquals(
       listOf(false),
       engineR4.evaluateExpression("active.allTrue()", inactivePatient).toList(),
@@ -200,7 +200,7 @@ class FhirPrimitiveUnwrappingTest {
   }
 
   @Test
-  fun `anyTrue() unwraps FHIR boolean`() {
+  fun `anyTrue unwraps FHIR boolean`() {
     assertEquals(
       listOf(false),
       engineR4.evaluateExpression("active.anyTrue()", inactivePatient).toList(),
@@ -212,7 +212,7 @@ class FhirPrimitiveUnwrappingTest {
   }
 
   @Test
-  fun `allFalse() unwraps FHIR boolean`() {
+  fun `allFalse unwraps FHIR boolean`() {
     assertEquals(
       listOf(true),
       engineR4.evaluateExpression("active.allFalse()", inactivePatient).toList(),
@@ -224,7 +224,7 @@ class FhirPrimitiveUnwrappingTest {
   }
 
   @Test
-  fun `anyFalse() unwraps FHIR boolean`() {
+  fun `anyFalse unwraps FHIR boolean`() {
     assertEquals(
       listOf(true),
       engineR4.evaluateExpression("active.anyFalse()", inactivePatient).toList(),
@@ -298,7 +298,7 @@ class FhirPrimitiveUnwrappingTest {
   }
 
   @Test
-  fun `skip() unwraps FHIR integer`() {
+  fun `skip unwraps FHIR integer`() {
     assertEquals(
       listOf("Gamma"),
       engineR4.evaluateExpression("name.skip(multipleBirth).family", inactivePatient).toList(),
@@ -306,7 +306,7 @@ class FhirPrimitiveUnwrappingTest {
   }
 
   @Test
-  fun `skip() returns collection unchanged for non-positive count`() {
+  fun `skip returns collection unchanged for non-positive count`() {
     assertEquals(
       listOf("Alpha", "Beta", "Gamma"),
       engineR4.evaluateExpression("name.skip(-1).family", inactivePatient).toList(),
@@ -318,7 +318,7 @@ class FhirPrimitiveUnwrappingTest {
   }
 
   @Test
-  fun `take() unwraps FHIR integer`() {
+  fun `take unwraps FHIR integer`() {
     assertEquals(
       listOf("Alpha", "Beta"),
       engineR4.evaluateExpression("name.take(multipleBirth).family", inactivePatient).toList(),
@@ -326,7 +326,7 @@ class FhirPrimitiveUnwrappingTest {
   }
 
   @Test
-  fun `take() returns empty for non-positive count`() {
+  fun `take returns empty for non-positive count`() {
     assertEquals(
       emptyList(),
       engineR4.evaluateExpression("name.take(-1)", inactivePatient).toList(),
@@ -337,7 +337,7 @@ class FhirPrimitiveUnwrappingTest {
   // Function arguments
 
   @Test
-  fun `substring() unwraps FHIR integer start and length`() {
+  fun `substring unwraps FHIR integer start and length`() {
     assertEquals(
       listOf("ph"),
       engineR4
@@ -350,7 +350,7 @@ class FhirPrimitiveUnwrappingTest {
   }
 
   @Test
-  fun `lowBoundary() unwraps FHIR integer precision`() {
+  fun `lowBoundary unwraps FHIR integer precision`() {
     assertEquals(
       listOf(FhirPathDecimal.fromString("1.45")),
       engineR4.evaluateExpression("1.5.lowBoundary(multipleBirth)", inactivePatient).toList(),
@@ -358,7 +358,7 @@ class FhirPrimitiveUnwrappingTest {
   }
 
   @Test
-  fun `highBoundary() unwraps FHIR integer precision`() {
+  fun `highBoundary unwraps FHIR integer precision`() {
     assertEquals(
       listOf(FhirPathDecimal.fromString("1.55")),
       engineR4.evaluateExpression("1.5.highBoundary(multipleBirth)", inactivePatient).toList(),
@@ -366,7 +366,7 @@ class FhirPrimitiveUnwrappingTest {
   }
 
   @Test
-  fun `extension() unwraps FHIR uri argument`() {
+  fun `extension unwraps FHIR uri argument`() {
     assertEquals(
       listOf("ext-val"),
       engineR4
@@ -376,7 +376,7 @@ class FhirPrimitiveUnwrappingTest {
   }
 
   @Test
-  fun `toQuantity() unwraps FHIR string unit`() {
+  fun `toQuantity unwraps FHIR string unit`() {
     assertEquals(
       listOf(true),
       engineR4
@@ -389,7 +389,7 @@ class FhirPrimitiveUnwrappingTest {
   }
 
   @Test
-  fun `convertsToQuantity() unwraps FHIR string unit`() {
+  fun `convertsToQuantity unwraps FHIR string unit`() {
     assertEquals(
       listOf(true),
       engineR4
@@ -402,7 +402,7 @@ class FhirPrimitiveUnwrappingTest {
   }
 
   @Test
-  fun `trace() unwraps FHIR string label`() {
+  fun `trace unwraps FHIR string label`() {
     engineR4.evaluateExpression("name.trace(name.first().family).given", inactivePatient)
     assertTrue(engineR4.traces.containsKey("Alpha"))
   }
