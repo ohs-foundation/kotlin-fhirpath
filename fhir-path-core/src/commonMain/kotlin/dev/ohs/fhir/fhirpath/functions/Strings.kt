@@ -59,15 +59,19 @@ internal fun Collection<Any>.substring(
 ): Collection<Any> {
   check(size <= 1) { "substring() cannot be called on a collection with more than 1 item" }
   val input = singleOrNull()?.unwrapString(fhirPathTypeResolver) ?: return emptyList()
-  val start = params.firstOrNull() as? Int ?: return emptyList()
-  val length = params.getOrNull(1)?.let { it as Int }
+  val start =
+    params.firstOrNull()?.toFhirPathType(fhirPathTypeResolver) as? Int ?: return emptyList()
+  val length = params.getOrNull(1)?.toFhirPathType(fhirPathTypeResolver)?.let { it as Int }
 
   if (start >= input.length || start < 0) {
     return emptyList()
   }
 
   if (length != null) {
-    val endIndex = min(start + length, input.length)
+    if (length <= 0) {
+      return listOf("")
+    }
+    val endIndex = start + min(length, input.length - start)
     return listOf(input.substring(start, endIndex))
   }
 

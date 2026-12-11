@@ -16,13 +16,20 @@
 
 package dev.ohs.fhir.fhirpath.operators
 
+import dev.ohs.fhir.fhirpath.toFhirPathType
+import dev.ohs.fhir.fhirpath.types.FhirPathTypeResolver
+
 /** See [specification](https://hl7.org/fhirpath/STU3/en/#and). */
-internal fun and(left: Collection<Any>, right: Collection<Any>): Collection<Any> {
+internal fun and(
+  left: Collection<Any>,
+  right: Collection<Any>,
+  fhirPathTypeResolver: FhirPathTypeResolver,
+): Collection<Any> {
   check(left.size <= 1 && right.size <= 1) {
     "and() cannot be called on a collection with more than 1 item"
   }
-  val leftBoolean = left.evaluateToBoolean()
-  val rightBoolean = right.evaluateToBoolean()
+  val leftBoolean = left.evaluateToBoolean(fhirPathTypeResolver)
+  val rightBoolean = right.evaluateToBoolean(fhirPathTypeResolver)
   return when {
     leftBoolean == true && rightBoolean == true -> listOf(true)
     leftBoolean == false || rightBoolean == false -> listOf(false)
@@ -31,12 +38,16 @@ internal fun and(left: Collection<Any>, right: Collection<Any>): Collection<Any>
 }
 
 /** See [specification](https://hl7.org/fhirpath/STU3/en/#or). */
-internal fun or(left: Collection<Any>, right: Collection<Any>): Collection<Any> {
+internal fun or(
+  left: Collection<Any>,
+  right: Collection<Any>,
+  fhirPathTypeResolver: FhirPathTypeResolver,
+): Collection<Any> {
   check(left.size <= 1 && right.size <= 1) {
-    "and() cannot be called on a collection with more than 1 item"
+    "or() cannot be called on a collection with more than 1 item"
   }
-  val leftBoolean = left.evaluateToBoolean()
-  val rightBoolean = right.evaluateToBoolean()
+  val leftBoolean = left.evaluateToBoolean(fhirPathTypeResolver)
+  val rightBoolean = right.evaluateToBoolean(fhirPathTypeResolver)
   return when {
     leftBoolean == false && rightBoolean == false -> listOf(false)
     leftBoolean == true || rightBoolean == true -> listOf(true)
@@ -45,20 +56,24 @@ internal fun or(left: Collection<Any>, right: Collection<Any>): Collection<Any> 
 }
 
 /** See [specification](https://hl7.org/fhirpath/STU3/en/#not--boolean). */
-internal fun Collection<Any>.not(): Collection<Any> {
+internal fun Collection<Any>.not(fhirPathTypeResolver: FhirPathTypeResolver): Collection<Any> {
   check(size <= 1) { "not() cannot be called on a collection with more than 1 item" }
-  val singletonBoolean = evaluateToBoolean()
+  val singletonBoolean = evaluateToBoolean(fhirPathTypeResolver)
   if (singletonBoolean == null) return emptyList()
   return listOf(!singletonBoolean)
 }
 
 /** See [specification](https://hl7.org/fhirpath/STU3/en/#xor). */
-internal fun xor(left: Collection<Any>, right: Collection<Any>): Collection<Any> {
+internal fun xor(
+  left: Collection<Any>,
+  right: Collection<Any>,
+  fhirPathTypeResolver: FhirPathTypeResolver,
+): Collection<Any> {
   check(left.size <= 1 && right.size <= 1) {
-    "and() cannot be called on a collection with more than 1 item"
+    "xor() cannot be called on a collection with more than 1 item"
   }
-  val leftBoolean = left.evaluateToBoolean()
-  val rightBoolean = right.evaluateToBoolean()
+  val leftBoolean = left.evaluateToBoolean(fhirPathTypeResolver)
+  val rightBoolean = right.evaluateToBoolean(fhirPathTypeResolver)
   return when {
     leftBoolean == null || rightBoolean == null -> emptyList()
     leftBoolean != rightBoolean -> listOf(true)
@@ -67,12 +82,16 @@ internal fun xor(left: Collection<Any>, right: Collection<Any>): Collection<Any>
 }
 
 /** See [specification](https://hl7.org/fhirpath/STU3/en/#implies). */
-internal fun implies(left: Collection<Any>, right: Collection<Any>): Collection<Any> {
+internal fun implies(
+  left: Collection<Any>,
+  right: Collection<Any>,
+  fhirPathTypeResolver: FhirPathTypeResolver,
+): Collection<Any> {
   check(left.size <= 1 && right.size <= 1) {
-    "and() cannot be called on a collection with more than 1 item"
+    "implies() cannot be called on a collection with more than 1 item"
   }
-  val leftBoolean = left.evaluateToBoolean()
-  val rightBoolean = right.evaluateToBoolean()
+  val leftBoolean = left.evaluateToBoolean(fhirPathTypeResolver)
+  val rightBoolean = right.evaluateToBoolean(fhirPathTypeResolver)
   return when (leftBoolean) {
     true -> rightBoolean?.let { listOf(it) } ?: emptyList()
     false -> listOf(true)
@@ -81,11 +100,15 @@ internal fun implies(left: Collection<Any>, right: Collection<Any>): Collection<
 }
 
 /** See [specification](https://hl7.org/fhirpath/STU3/en/#singleton-evaluation-of-collections). */
-private fun Collection<Any>.evaluateToBoolean(): Boolean? {
+private fun Collection<Any>.evaluateToBoolean(
+  fhirPathTypeResolver: FhirPathTypeResolver
+): Boolean? {
   check(size <= 1) {
     "Singleton boolean evaluation cannot be applied to collections with more than 1 item"
   }
   val singleton = singleOrNull() ?: return null
-  val singletonBoolean = singleton as? Boolean ?: return true
-  return singletonBoolean
+  return when (val converted = singleton.toFhirPathType(fhirPathTypeResolver)) {
+    is Boolean -> converted
+    else -> true
+  }
 }
