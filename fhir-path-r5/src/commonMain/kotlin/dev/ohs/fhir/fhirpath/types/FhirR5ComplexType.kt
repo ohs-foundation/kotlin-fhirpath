@@ -64,6 +64,22 @@ public enum class FhirR5ComplexType(override val typeName: String) : FhirR5Type 
   UsageContext("UsageContext"),
   VirtualServiceDetail("VirtualServiceDetail");
 
+  override val baseType: FhirType
+    get() =
+      when (this) {
+        Dosage,
+        ElementDefinition,
+        MarketingStatus,
+        ProductShelfLife,
+        Timing -> FhirAbstractType("BackboneType", FhirVersion.R5)
+        BackboneElement -> FhirAbstractType("Element", FhirVersion.R5)
+        Age,
+        Count,
+        Distance,
+        Duration -> Quantity
+        else -> FhirAbstractType("DataType", FhirVersion.R5)
+      }
+
   public companion object {
     public fun fromString(`value`: String): FhirR5ComplexType? =
       entries.find { it.typeName == value }

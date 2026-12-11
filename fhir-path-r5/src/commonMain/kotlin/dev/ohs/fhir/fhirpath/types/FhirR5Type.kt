@@ -43,4 +43,12 @@ interface FhirR5Type : FhirType {
 
 data class FhirR5ResourceType(val resourceType: ResourceType) : FhirR5Type {
   override val typeName: String = resourceType.code
+  override val baseType: FhirType
+    get() =
+      when (resourceType) {
+        ResourceType.Binary,
+        ResourceType.Bundle,
+        ResourceType.Parameters -> FhirAbstractType("Resource", FhirVersion.R5)
+        else -> FhirAbstractType("DomainResource", FhirVersion.R5)
+      }
 }

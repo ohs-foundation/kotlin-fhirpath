@@ -73,6 +73,13 @@ object PrimitiveTypeEnumFileSpecGenerator {
               }
             }
           }
+          .addProperty(
+            structureDefinitions.buildBaseTypePropertySpec(
+              fhirPathPackageName = fhirPathPackageName,
+              fhirVersion = fhirVersion,
+              enumConstantName = { it.name.capitalized() },
+            )
+          )
           .addType(
             TypeSpec.companionObjectBuilder()
               .addFunction(
