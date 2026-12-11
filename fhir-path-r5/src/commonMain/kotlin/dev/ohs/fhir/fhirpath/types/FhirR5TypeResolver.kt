@@ -126,11 +126,14 @@ private val fhirR5TypeToFhirPathType =
   )
 
 object FhirR5TypeResolver : FhirPathTypeResolver() {
-  override fun resolveFhirTypeFromString(name: String): FhirR5Type {
+  override fun resolveFhirTypeFromString(name: String): FhirType {
     FhirR5PrimitiveType.Companion.fromString(name)?.let {
       return it
     }
     FhirR5ComplexType.Companion.fromString(name)?.let {
+      return it
+    }
+    FhirAbstractType.fromString(name, FhirVersion.R5)?.let {
       return it
     }
     return FhirR5ResourceType(ResourceType.fromCode(name))

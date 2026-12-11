@@ -62,6 +62,23 @@ public enum class FhirR4BComplexType(override val typeName: String) : FhirR4BTyp
   TriggerDefinition("TriggerDefinition"),
   UsageContext("UsageContext");
 
+  override val baseType: FhirType
+    get() =
+      when (this) {
+        Dosage,
+        ElementDefinition,
+        MarketingStatus,
+        Population,
+        ProdCharacteristic,
+        ProductShelfLife,
+        Timing -> BackboneElement
+        Age,
+        Count,
+        Distance,
+        Duration -> Quantity
+        else -> FhirAbstractType("Element", FhirVersion.R4B)
+      }
+
   public companion object {
     public fun fromString(`value`: String): FhirR4BComplexType? =
       entries.find { it.typeName == value }
