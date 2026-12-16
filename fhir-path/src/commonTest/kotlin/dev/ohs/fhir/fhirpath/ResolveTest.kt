@@ -16,10 +16,15 @@
 
 package dev.ohs.fhir.fhirpath
 
+import dev.ohs.fhir.model.r4.Bundle
+import dev.ohs.fhir.model.r4.Code
 import dev.ohs.fhir.model.r4.Device
+import dev.ohs.fhir.model.r4.Enumeration
 import dev.ohs.fhir.model.r4.HumanName
+import dev.ohs.fhir.model.r4.Observation
 import dev.ohs.fhir.model.r4.Patient
 import dev.ohs.fhir.model.r4.Resource
+import dev.ohs.fhir.model.r4.terminologies.BundleType
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.serialization.json.Json
@@ -37,6 +42,12 @@ private fun observation(subject: String): Resource =
       "subject": $subject
     }
     """
+  )
+
+private fun bundle(vararg resources: Resource): Resource =
+  Bundle(
+    type = Enumeration(value = BundleType.Collection),
+    entry = resources.map { Bundle.Entry(resource = it) },
   )
 
 /** Tests for `resolve()`; see [specification](https://hl7.org/fhir/R5/fhirpath.html#functions). */
@@ -135,6 +146,23 @@ class ResolveTest {
       ids("Bundle.entry.resource.where(subject.resolve().gender = 'male').id", bundle),
     )
     assertEquals(emptyList(), calls)
+  }
+
+  @Test
+  fun `ignores a Reference object used in two resources that contain different resources`() {
+    val first = observation("""{"reference": "#p1"}""") as Observation
+    val second = first.copy(contained = listOf(Patient(id = "p1", language = Code(value = "fr"))))
+    assertEquals(emptyList(), ids("Bundle.entry.resource.subject.resolve()", bundle(first, second)))
+  }
+
+  @Test
+  fun `resolves a Reference object used in two resources that contain the same resource`() {
+    val first = observation("""{"reference": "#p1"}""") as Observation
+    val second = first.copy(id = "o2")
+    assertEquals(
+      listOf("p1", "p1"),
+      ids("Bundle.entry.resource.subject.resolve().id", bundle(first, second)),
+    )
   }
 
   @Test

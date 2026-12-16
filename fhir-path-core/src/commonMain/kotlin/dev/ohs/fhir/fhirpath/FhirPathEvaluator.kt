@@ -622,18 +622,23 @@ internal class FhirPathEvaluator(
             (if (isReference) fhirModelNavigator.accessProperty(item, "reference") else item)
               ?.toFhirPathType(fhirPathTypeResolver) as? String ?: return@mapNotNull null
           if (reference.startsWith("#")) {
-            val container = containerResource(item) ?: return@mapNotNull null
-            if (reference == "#") {
-              container
-            } else {
-              (fhirModelNavigator.accessProperty(container, "contained") as? Collection<*>)
-                ?.filterNotNull()
-                ?.firstOrNull {
-                  fhirModelNavigator
-                    .accessProperty(it, "id")
-                    ?.toFhirPathType(fhirPathTypeResolver) == reference.drop(1)
+            // An item used in several container resources is ignored unless the reference is to the
+            // same resource in each of them.
+            val found =
+              containerResources(item).map { container ->
+                if (reference == "#") {
+                  container
+                } else {
+                  (fhirModelNavigator.accessProperty(container, "contained") as? Collection<*>)
+                    ?.filterNotNull()
+                    ?.firstOrNull {
+                      fhirModelNavigator
+                        .accessProperty(it, "id")
+                        ?.toFhirPathType(fhirPathTypeResolver) == reference.drop(1)
+                    }
                 }
-            }
+              }
+            found.firstOrNull()?.takeIf { first -> found.all { it == first } }
           } else {
             resolveReference?.invoke(reference)?.takeIf(::isResource)?.also { resolved ->
               if (searchedResources.none { it === resolved }) searchedResources += resolved
@@ -726,17 +731,21 @@ internal class FhirPathEvaluator(
       ?.isSubtypeOf(fhirPathTypeResolver.resolveFromString("Resource")) == true
 
   /**
-   * Returns the container resource of [item]: the resource that holds the item, or the resource
-   * which that resource is contained in.
+   * Returns the container resource of [item] (the resource that holds the item, or the resource
+   * which that resource is contained in), or several if the same object is used in more than one.
    */
-  private fun containerResource(item: Any): Any? {
+  private fun containerResources(item: Any): List<Any> {
     while (indexedResourceCount < searchedResources.size) {
       val searched = searchedResources[indexedResourceCount++]
       addContainers(searched, searched.takeIf(::isResource))
     }
     // An item in none of them, such as a string literal, is looked up in the evaluated resource.
-    val found = containers[item::class]?.firstOrNull { it.first === item }
-    return if (found != null) found.second else resource?.takeIf(::isResource)
+    val found = containers[item::class].orEmpty().filter { it.first === item }
+    return if (found.isEmpty()) {
+      listOfNotNull(resource?.takeIf(::isResource))
+    } else {
+      found.mapNotNull { it.second }
+    }
   }
 
   private fun addContainers(node: Any, container: Any?) {
