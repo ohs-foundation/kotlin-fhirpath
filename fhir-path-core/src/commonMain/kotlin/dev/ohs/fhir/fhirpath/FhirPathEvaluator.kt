@@ -75,9 +75,13 @@ internal class FhirPathEvaluator(
 ) : fhirpathBaseVisitor<Collection<Any>>() {
   private val resource: Any? = context
 
-  // The evaluated resource and the resources `resolveReference` has returned, and the container
-  // resource of each of their nodes, listed by the node's class when `resolve()` first needs it.
-  private val searchedResources = listOfNotNull(resource).toMutableList()
+  // The evaluated resource, the variables and the resources `resolveReference` has returned. The
+  // container resource of each of their nodes is listed, by the node's class, when `resolve()`
+  // first needs it.
+  private val searchedResources =
+    (listOf(resource) + variables.values.flatMap { it as? Collection<*> ?: listOf(it) })
+      .filterNotNull()
+      .toMutableList()
   private var indexedResourceCount = 0
   private val containers = mutableMapOf<KClass<*>, MutableList<Pair<Any, Any?>>>()
   private val contextStack = ArrayDeque<Collection<Any>>()
@@ -629,13 +633,11 @@ internal class FhirPathEvaluator(
                 if (reference == "#") {
                   container
                 } else {
-                  (fhirModelNavigator.accessProperty(container, "contained") as? Collection<*>)
-                    ?.filterNotNull()
-                    ?.firstOrNull {
-                      fhirModelNavigator
-                        .accessProperty(it, "id")
-                        ?.toFhirPathType(fhirPathTypeResolver) == reference.drop(1)
-                    }
+                  containedResources(container).firstOrNull {
+                    fhirModelNavigator
+                      .accessProperty(it, "id")
+                      ?.toFhirPathType(fhirPathTypeResolver) == reference.drop(1)
+                  }
                 }
               }
             found.firstOrNull()?.takeIf { first -> found.all { it == first } }
@@ -735,28 +737,29 @@ internal class FhirPathEvaluator(
    * which that resource is contained in), or several if the same object is used in more than one.
    */
   private fun containerResources(item: Any): List<Any> {
+    // A string that is not in a resource (a literal, for example) uses the evaluated resource.
+    if (item is String) return listOfNotNull(resource?.takeIf(::isResource))
     while (indexedResourceCount < searchedResources.size) {
       val searched = searchedResources[indexedResourceCount++]
       addContainers(searched, searched.takeIf(::isResource))
     }
-    // An item in none of them, such as a string literal, is looked up in the evaluated resource.
-    val found = containers[item::class].orEmpty().filter { it.first === item }
-    return if (found.isEmpty()) {
-      listOfNotNull(resource?.takeIf(::isResource))
-    } else {
-      found.mapNotNull { it.second }
+    val found =
+      containers[item::class].orEmpty().filter { it.first === item }.mapNotNull { it.second }
+    // A contained resource is not a container resource, even if it is evaluated or in a variable.
+    return found.filter { container ->
+      found.none { other -> containedResources(other).any { it === container } }
     }
   }
 
+  private fun containedResources(resource: Any): List<Any> =
+    (fhirModelNavigator.accessProperty(resource, "contained") as? Collection<*>)
+      .orEmpty()
+      .filterNotNull()
+
   private fun addContainers(node: Any, container: Any?) {
     containers.getOrPut(node::class) { mutableListOf() } += node to container
-    val contained =
-      if (node === container) {
-        fhirModelNavigator.accessProperty(node, "contained") as? Collection<*>
-      } else {
-        null
-      }
-    for (child in fhirModelNavigator.getAllChildren(node)) {
+    val contained = if (node === container) containedResources(node) else null
+    for (child in fhirModelNavigator.getUnwrappedChildren(node)) {
       val isContainer = isResource(child) && contained?.none { it === child } != false
       addContainers(child, if (isContainer) child else container)
     }

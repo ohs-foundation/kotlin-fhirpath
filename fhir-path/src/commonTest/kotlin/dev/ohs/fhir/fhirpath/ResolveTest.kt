@@ -23,7 +23,9 @@ import dev.ohs.fhir.model.r4.Enumeration
 import dev.ohs.fhir.model.r4.HumanName
 import dev.ohs.fhir.model.r4.Observation
 import dev.ohs.fhir.model.r4.Patient
+import dev.ohs.fhir.model.r4.Reference
 import dev.ohs.fhir.model.r4.Resource
+import dev.ohs.fhir.model.r4.String as FhirString
 import dev.ohs.fhir.model.r4.terminologies.BundleType
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -40,6 +42,45 @@ private fun observation(subject: String): Resource =
       "status": "final",
       "code": {"text": "test"},
       "subject": $subject
+    }
+    """
+  )
+
+private fun carePlan(id: String, goal: String): Resource =
+  json.decodeFromString(
+    """
+    {
+      "resourceType": "CarePlan",
+      "id": "$id",
+      "contained": [
+        {
+          "resourceType": "Goal",
+          "id": "goal",
+          "lifecycleStatus": "active",
+          "description": {"text": "$goal"},
+          "subject": {"reference": "Patient/f001"}
+        }
+      ],
+      "status": "active",
+      "intent": "plan",
+      "subject": {"reference": "Patient/f001"},
+      "goal": [{"reference": "#goal"}]
+    }
+    """
+  )
+
+private fun medicationRequest(medication: String): Resource =
+  json.decodeFromString(
+    """
+    {
+      "resourceType": "MedicationRequest",
+      "contained": [
+        {"resourceType": "Medication", "id": "med1", "code": {"text": "$medication"}}
+      ],
+      "status": "active",
+      "intent": "order",
+      "medicationReference": {"reference": "#med1"},
+      "subject": {"reference": "Patient/p2"}
     }
     """
   )
@@ -114,38 +155,64 @@ class ResolveTest {
 
   @Test
   fun `resolves a contained resource in the resource that holds the reference`() {
-    fun entry(id: String, gender: String) =
-      """
-      {
-        "resource": {
-          "resourceType": "Observation",
-          "id": "$id",
-          "contained": [{"resourceType": "Patient", "id": "p1", "gender": "$gender"}],
-          "status": "final",
-          "code": {"text": "test"},
-          "subject": {"reference": "#p1"}
-        }
-      }
-      """
-    val bundle: Resource =
-      json.decodeFromString(
-        """
-        {
-          "resourceType": "Bundle",
-          "type": "collection",
-          "entry": [${entry("o1", "female")}, ${entry("o2", "male")}]
-        }
-        """
-      )
+    val bundle = bundle(carePlan("f002", "Lung surgery"), carePlan("f003", "Abscess removal"))
     assertEquals(
-      listOf("female", "male"),
-      ids("Bundle.entry.resource.subject.resolve().gender", bundle),
+      listOf("Lung surgery", "Abscess removal"),
+      ids("Bundle.entry.resource.goal.resolve().description.text", bundle),
     )
     assertEquals(
-      listOf("o2"),
-      ids("Bundle.entry.resource.where(subject.resolve().gender = 'male').id", bundle),
+      listOf("f003"),
+      ids(
+        "Bundle.entry.resource.where(goal.resolve().description.text = 'Abscess removal').id",
+        bundle,
+      ),
     )
     assertEquals(emptyList(), calls)
+  }
+
+  @Test
+  fun `resolves a contained resource when the Reference is the value of a choice element`() {
+    assertEquals(
+      listOf("warfarin", "amoxicillin"),
+      ids(
+        "Bundle.entry.resource.medication.resolve().code.text",
+        bundle(medicationRequest("warfarin"), medicationRequest("amoxicillin")),
+      ),
+    )
+  }
+
+  @Test
+  fun `resolves a contained resource in a resource held by a variable`() {
+    val evaluated = medicationRequest("amoxicillin")
+    val current = medicationRequest("warfarin")
+    fun resolve(expression: String, variable: Any) =
+      fhirPathEngine
+        .evaluateExpression(expression, evaluated, mapOf("current" to variable))
+        .toList()
+
+    val resolved = "medication.resolve().code.text"
+    assertEquals(listOf("amoxicillin"), resolve(resolved, current))
+    assertEquals(listOf("warfarin"), resolve("%current.$resolved", current))
+    assertEquals(listOf("warfarin"), resolve("%current.$resolved", listOf(current)))
+    assertEquals(listOf("warfarin"), resolve("%current.entry.resource.$resolved", bundle(current)))
+    assertEquals(
+      listOf("warfarin"),
+      resolve("%current.medication.reference.resolve().code.text", current),
+    )
+  }
+
+  @Test
+  fun `ignores a Reference to a contained resource when the Reference is not in a resource`() {
+    assertEquals(
+      emptyList(),
+      fhirPathEngine
+        .evaluateExpression(
+          "%reference.resolve()",
+          observation("""{"reference": "#p1"}"""),
+          mapOf("reference" to Reference(reference = FhirString(value = "#p1"))),
+        )
+        .toList(),
+    )
   }
 
   @Test
@@ -214,10 +281,16 @@ class ResolveTest {
         }
         """
       )
-    assertEquals(
-      listOf("pr1"),
-      ids("Observation.subject.resolve().generalPractitioner.resolve().id", observation),
-    )
+    val expression = "Observation.subject.resolve().generalPractitioner.resolve().id"
+    assertEquals(listOf("pr1"), ids(expression, observation))
+    // The container resource is the same when the contained Patient is also a variable.
+    val variables = mapOf("patient" to (observation as Observation).contained.first())
+    listOf(expression, "%patient.generalPractitioner.resolve().id").forEach {
+      assertEquals(
+        listOf("pr1"),
+        fhirPathEngine.evaluateExpression(it, observation, variables).toList(),
+      )
+    }
   }
 
   @Test
