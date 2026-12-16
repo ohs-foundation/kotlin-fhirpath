@@ -42,7 +42,12 @@ class FhirPathEngine(
     var strictMode: Boolean = false
     var cacheParsedExpressions: Boolean = true
 
-    /** Returns the resource that `resolve()` finds for a reference, or null if there is none. */
+    /**
+     * Resolves a reference for the FHIRPath function
+     * [`resolve()`](https://hl7.org/fhir/fhirpath.html#functions): returns the resource it refers
+     * to, or null if there is none. A reference to a contained resource (`#id`) or to the container
+     * resource (`#`) is found by the engine and does not reach this callback.
+     */
     var resolveReference: ((reference: String) -> Any?)? = null
   }
 

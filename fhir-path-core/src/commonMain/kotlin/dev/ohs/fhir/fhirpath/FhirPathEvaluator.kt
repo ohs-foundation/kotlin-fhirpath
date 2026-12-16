@@ -47,6 +47,7 @@ import dev.ohs.fhir.fhirpath.types.FhirPathDecimal
 import dev.ohs.fhir.fhirpath.types.FhirPathQuantity
 import dev.ohs.fhir.fhirpath.types.FhirPathTime
 import dev.ohs.fhir.fhirpath.types.FhirPathTypeResolver
+import kotlin.reflect.KClass
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -73,6 +74,12 @@ internal class FhirPathEvaluator(
   private val resolveReference: ((reference: String) -> Any?)? = null,
 ) : fhirpathBaseVisitor<Collection<Any>>() {
   private val resource: Any? = context
+
+  // The evaluated resource and the resources `resolveReference` has returned, and the container
+  // resource of each of their nodes, listed by the node's class when `resolve()` first needs it.
+  private val searchedResources = listOfNotNull(resource).toMutableList()
+  private var indexedResourceCount = 0
+  private val containers = mutableMapOf<KClass<*>, MutableList<Pair<Any, Any?>>>()
   private val contextStack = ArrayDeque<Collection<Any>>()
   private val thisStack = ArrayDeque<Any?>()
   private val indexStack = ArrayDeque<Int>()
@@ -604,23 +611,33 @@ internal class FhirPathEvaluator(
       }
       "resolve" -> {
         // See [specification](https://hl7.org/fhir/R5/fhirpath.html#functions). A reference to a
-        // contained resource (`#id`) is found in the resource the expression is evaluated on; any
-        // other is passed to `resolveReference`, and the item is ignored if it returns null. A
-        // Reference without a reference is ignored.
+        // contained resource (`#id`) is found in the container resource of the item, and `#` is
+        // that container resource itself (see
+        // [Contained Resources](https://hl7.org/fhir/R5/references.html#contained)). Any other
+        // reference is passed to `resolveReference`, and the item is ignored unless a resource is
+        // returned. A Reference without a reference is ignored.
         return context.mapNotNull { item ->
           val isReference = fhirPathTypeResolver.resolveFromObject(item)?.typeName == "Reference"
           val reference =
             (if (isReference) fhirModelNavigator.accessProperty(item, "reference") else item)
               ?.toFhirPathType(fhirPathTypeResolver) as? String ?: return@mapNotNull null
           if (reference.startsWith("#")) {
-            (resource?.let { fhirModelNavigator.accessProperty(it, "contained") } as? Collection<*>)
-              ?.filterNotNull()
-              ?.firstOrNull {
-                fhirModelNavigator.accessProperty(it, "id")?.toFhirPathType(fhirPathTypeResolver) ==
-                  reference.drop(1)
-              }
+            val container = containerResource(item) ?: return@mapNotNull null
+            if (reference == "#") {
+              container
+            } else {
+              (fhirModelNavigator.accessProperty(container, "contained") as? Collection<*>)
+                ?.filterNotNull()
+                ?.firstOrNull {
+                  fhirModelNavigator
+                    .accessProperty(it, "id")
+                    ?.toFhirPathType(fhirPathTypeResolver) == reference.drop(1)
+                }
+            }
           } else {
-            resolveReference?.invoke(reference)
+            resolveReference?.invoke(reference)?.takeIf(::isResource)?.also { resolved ->
+              if (searchedResources.none { it === resolved }) searchedResources += resolved
+            }
           }
         }
       }
@@ -700,6 +717,39 @@ internal class FhirPathEvaluator(
       indexStack.removeLast()
       thisStack.removeLast()
       contextStack.removeLast()
+    }
+  }
+
+  private fun isResource(value: Any): Boolean =
+    fhirPathTypeResolver
+      .resolveFromObject(value)
+      ?.isSubtypeOf(fhirPathTypeResolver.resolveFromString("Resource")) == true
+
+  /**
+   * Returns the container resource of [item]: the resource that holds the item, or the resource
+   * which that resource is contained in.
+   */
+  private fun containerResource(item: Any): Any? {
+    while (indexedResourceCount < searchedResources.size) {
+      val searched = searchedResources[indexedResourceCount++]
+      addContainers(searched, searched.takeIf(::isResource))
+    }
+    // An item in none of them, such as a string literal, is looked up in the evaluated resource.
+    val found = containers[item::class]?.firstOrNull { it.first === item }
+    return if (found != null) found.second else resource?.takeIf(::isResource)
+  }
+
+  private fun addContainers(node: Any, container: Any?) {
+    containers.getOrPut(node::class) { mutableListOf() } += node to container
+    val contained =
+      if (node === container) {
+        fhirModelNavigator.accessProperty(node, "contained") as? Collection<*>
+      } else {
+        null
+      }
+    for (child in fhirModelNavigator.getAllChildren(node)) {
+      val isContainer = isResource(child) && contained?.none { it === child } != false
+      addContainers(child, if (isContainer) child else container)
     }
   }
 }

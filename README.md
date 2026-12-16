@@ -306,20 +306,6 @@ not re-run the ANTLR lexer and parser on every invocation. On memory-constrained
 workloads with one-off expressions, caching can be disabled by passing
 `cacheParsedExpressions = false`.
 
-### Resolving references
-
-`resolve()` finds a reference to a contained resource (`#id`) in the resource the expression is
-evaluated on. This library holds no other resources, so any other reference is passed to
-`resolveReference`. The item is ignored if `resolveReference` returns null or is not set, or if it
-is a `Reference` without a reference.
-
-```kotlin
-val fhirPathEngine = FhirPathEngine.forR4 {
-  resolveReference = { reference -> resources[reference] }
-}
-fhirPathEngine.evaluateExpression("Observation.subject.where(resolve() is Patient)", observation)
-```
-
 ## User Guide
 
 ### Adding the library dependency to your project
@@ -394,6 +380,20 @@ val fhirPathEngineStrict = FhirPathEngine.forR4 { strictMode = true }
 
 // Create an engine with parsed expression caching disabled
 val fhirPathEngineUncached = FhirPathEngine.forR4 { cacheParsedExpressions = false }
+```
+
+### Resolving references
+
+`resolve()` finds a reference to a contained resource (`#id`) in the container resource of the
+reference, and `#` is that container resource itself. This library holds no other resources, so any
+other reference is passed to `resolveReference`. The item is ignored if `resolveReference` is not
+set or does not return a resource, or if the item is a `Reference` without a reference.
+
+```kotlin
+val fhirPathEngine = FhirPathEngine.forR4 {
+  resolveReference = { reference -> resources[reference] }
+}
+fhirPathEngine.evaluateExpression("Observation.subject.where(resolve() is Patient)", observation)
 ```
 
 ### Evaluating FHIRPath expressions

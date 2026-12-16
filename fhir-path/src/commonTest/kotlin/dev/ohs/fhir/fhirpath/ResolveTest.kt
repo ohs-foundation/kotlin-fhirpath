@@ -17,6 +17,7 @@
 package dev.ohs.fhir.fhirpath
 
 import dev.ohs.fhir.model.r4.Device
+import dev.ohs.fhir.model.r4.HumanName
 import dev.ohs.fhir.model.r4.Patient
 import dev.ohs.fhir.model.r4.Resource
 import kotlin.test.Test
@@ -45,6 +46,17 @@ class ResolveTest {
       "Patient/p2" to Patient(id = "p2"),
       "http://example.org/fhir/Patient/p3" to Patient(id = "p3"),
       "Device/d1" to Device(id = "d1"),
+      "Patient/p4" to
+        json.decodeFromString<Resource>(
+          """
+          {
+            "resourceType": "Patient",
+            "id": "p4",
+            "contained": [{"resourceType": "Practitioner", "id": "pr1"}],
+            "generalPractitioner": [{"reference": "#pr1"}]
+          }
+          """
+        ),
     )
   private val calls = mutableListOf<String>()
   private val fhirPathEngine =
@@ -85,6 +97,141 @@ class ResolveTest {
     assertEquals(
       emptyList(),
       ids("Observation.subject.resolve()", observation("""{"reference": "#p9"}""")),
+    )
+    assertEquals(emptyList(), calls)
+  }
+
+  @Test
+  fun `resolves a contained resource in the resource that holds the reference`() {
+    fun entry(id: String, gender: String) =
+      """
+      {
+        "resource": {
+          "resourceType": "Observation",
+          "id": "$id",
+          "contained": [{"resourceType": "Patient", "id": "p1", "gender": "$gender"}],
+          "status": "final",
+          "code": {"text": "test"},
+          "subject": {"reference": "#p1"}
+        }
+      }
+      """
+    val bundle: Resource =
+      json.decodeFromString(
+        """
+        {
+          "resourceType": "Bundle",
+          "type": "collection",
+          "entry": [${entry("o1", "female")}, ${entry("o2", "male")}]
+        }
+        """
+      )
+    assertEquals(
+      listOf("female", "male"),
+      ids("Bundle.entry.resource.subject.resolve().gender", bundle),
+    )
+    assertEquals(
+      listOf("o2"),
+      ids("Bundle.entry.resource.where(subject.resolve().gender = 'male').id", bundle),
+    )
+    assertEquals(emptyList(), calls)
+  }
+
+  @Test
+  fun `resolves a contained resource in a resource held by Parameters`() {
+    val parameters: Resource =
+      json.decodeFromString(
+        """
+        {
+          "resourceType": "Parameters",
+          "parameter": [
+            {
+              "name": "observation",
+              "resource": {
+                "resourceType": "Observation",
+                "contained": [{"resourceType": "Patient", "id": "p1"}],
+                "status": "final",
+                "code": {"text": "test"},
+                "subject": {"reference": "#p1"}
+              }
+            }
+          ]
+        }
+        """
+      )
+    assertEquals(
+      listOf("p1"),
+      ids("Parameters.parameter.resource.subject.resolve().id", parameters),
+    )
+  }
+
+  @Test
+  fun `resolves a reference between two contained resources`() {
+    val observation: Resource =
+      json.decodeFromString(
+        """
+        {
+          "resourceType": "Observation",
+          "contained": [
+            {
+              "resourceType": "Patient",
+              "id": "p1",
+              "generalPractitioner": [{"reference": "#pr1"}]
+            },
+            {"resourceType": "Practitioner", "id": "pr1"}
+          ],
+          "status": "final",
+          "code": {"text": "test"},
+          "subject": {"reference": "#p1"}
+        }
+        """
+      )
+    assertEquals(
+      listOf("pr1"),
+      ids("Observation.subject.resolve().generalPractitioner.resolve().id", observation),
+    )
+  }
+
+  @Test
+  fun `resolves a reference to the container resource`() {
+    val patient: Resource =
+      json.decodeFromString(
+        """
+        {
+          "resourceType": "Patient",
+          "id": "p5",
+          "contained": [
+            {
+              "resourceType": "Provenance",
+              "target": [{"reference": "#"}],
+              "recorded": "2026-01-01T00:00:00Z",
+              "agent": [{"who": {"display": "test"}}]
+            }
+          ]
+        }
+        """
+      )
+    assertEquals(listOf("p5"), ids("Patient.contained.target.resolve().id", patient))
+    assertEquals(emptyList(), calls)
+  }
+
+  @Test
+  fun `resolves a contained resource of a resource that resolveReference returned`() {
+    assertEquals(
+      listOf("pr1"),
+      ids(
+        "Observation.subject.resolve().generalPractitioner.resolve().id",
+        observation("""{"reference": "Patient/p4"}"""),
+      ),
+    )
+    assertEquals(listOf("Patient/p4"), calls)
+  }
+
+  @Test
+  fun `resolves a string to a contained resource of the evaluated resource`() {
+    assertEquals(
+      listOf("p1"),
+      ids("'#p1'.resolve().id", observation("""{"reference": "Patient/p2"}""")),
     )
     assertEquals(emptyList(), calls)
   }
@@ -185,6 +332,21 @@ class ResolveTest {
       emptyList(),
       ids("Observation.subject.resolve()", observation("""{"reference": "Patient/p9"}""")),
     )
+  }
+
+  @Test
+  fun `ignores what resolveReference returns if it is not a resource`() {
+    listOf<Any>("Patient/p2", HumanName()).forEach { returned ->
+      assertEquals(
+        emptyList(),
+        FhirPathEngine.forR4 { resolveReference = { returned } }
+          .evaluateExpression(
+            "Observation.subject.resolve()",
+            observation("""{"reference": "Patient/p2"}"""),
+          )
+          .toList(),
+      )
+    }
   }
 
   @Test
