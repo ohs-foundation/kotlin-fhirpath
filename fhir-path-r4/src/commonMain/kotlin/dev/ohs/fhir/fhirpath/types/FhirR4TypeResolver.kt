@@ -124,11 +124,14 @@ private val fhirR4TypeToFhirPathType =
   )
 
 object FhirR4TypeResolver : FhirPathTypeResolver() {
-  override fun resolveFhirTypeFromString(name: String): FhirR4Type {
+  override fun resolveFhirTypeFromString(name: String): FhirType {
     FhirR4PrimitiveType.Companion.fromString(name)?.let {
       return it
     }
     FhirR4ComplexType.Companion.fromString(name)?.let {
+      return it
+    }
+    FhirAbstractType.fromString(name, FhirVersion.R4)?.let {
       return it
     }
     return FhirR4ResourceType(ResourceType.fromCode(name))

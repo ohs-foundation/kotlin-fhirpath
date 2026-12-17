@@ -176,14 +176,16 @@ To preserve metadata properties such as `id` and `extension`, FHIR primitive typ
 during expression evaluation for as long as possible, rather than being converted to their
 corresponding FHIRPath system types.
 
-However, certain operations require this conversion so that elements can be compared by their
-underlying values. For example, when comparing a FHIR string (`FHIR.string`) with a FHIRPath string
-literal (`System.string`), the primitive string value must be extracted from the FHIR object.
+However, operations that inspect or compute on underlying primitive values require this conversion.
+For example, when comparing a FHIR string (`FHIR.string`) with a FHIRPath string literal
+(`System.string`), or evaluating a FHIR boolean (`FHIR.boolean`) in a boolean operator, the
+primitive value must be extracted from the FHIR object.
 
-To balance these two requirements, such conversions are performed last-minute only. The operations
-that trigger conversion include equality (`=`), comparison (`<`, `<=`, `>`, `>=`), membership (`in`,
-`contains`), and set functions (`union`, `distinct`, `intersect`, `exclude`, `subsetOf`,
-`supersetOf`).
+To balance these two requirements, conversions are performed lazily at the point of use. Operators
+and functions unwrap FHIR primitives only when they need the underlying value (such as in
+comparisons, set operations, boolean logic, arithmetic, indexing, or function arguments), while
+intermediate collections continue to hold the original FHIR objects. Any remaining FHIR primitives
+in the final evaluation result are converted before returning.
 
 ### Profile validation
 

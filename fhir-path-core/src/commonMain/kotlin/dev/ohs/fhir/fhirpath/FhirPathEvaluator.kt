@@ -117,8 +117,15 @@ internal class FhirPathEvaluator(
     ctx: fhirpathParser.IndexerExpressionContext
   ): Collection<Any> {
     val baseCollection = visit(ctx.expression(0)!!)
-    val indexer = visit(ctx.expression(1)!!).single() as Int
-    return listOf(baseCollection.elementAt(indexer))
+    val indexCollection = visit(ctx.expression(1)!!)
+    check(indexCollection.size <= 1) {
+      "Indexer expression cannot be applied with a collection of more than 1 item"
+    }
+    val indexItem = indexCollection.singleOrNull() ?: return emptyList()
+    val indexer =
+      indexItem.toFhirPathType(fhirPathTypeResolver) as? Int
+        ?: error("Indexer must be an Integer, was: $indexItem")
+    return baseCollection.elementAtOrNull(indexer)?.let { listOf(it) } ?: emptyList()
   }
 
   override fun visitPolarityExpression(
@@ -129,9 +136,17 @@ internal class FhirPathEvaluator(
       "Polarity expression cannot be applied to a collection with more than 1 item"
     }
 
-    val item = expression.singleOrNull() ?: return emptyList()
+    val item = expression.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) ?: return emptyList()
     return when (val op = ctx.getChild(0)!!.text) {
-      "+" -> listOf(item)
+      "+" -> {
+        when (item) {
+          is Int,
+          is Long,
+          is FhirPathDecimal,
+          is FhirPathQuantity -> listOf(item)
+          else -> error("Polarity expression cannot be applied to: $item")
+        }
+      }
       "-" -> {
         when (item) {
           is Int -> listOf(-item)
@@ -153,8 +168,8 @@ internal class FhirPathEvaluator(
     return when (val op = ctx.getChild(1)!!.text) {
       "*" -> multiplication(left, right, fhirPathTypeResolver)
       "/" -> division(left, right, fhirPathTypeResolver)
-      "div" -> div(left, right)
-      "mod" -> mod(left, right)
+      "div" -> div(left, right, fhirPathTypeResolver)
+      "mod" -> mod(left, right, fhirPathTypeResolver)
       else -> error("Unknown multiplicative operator: $op")
     }
   }
@@ -167,7 +182,7 @@ internal class FhirPathEvaluator(
     return when (val op = ctx.getChild(1)!!.text) {
       "+" -> addition(left, right, fhirPathTypeResolver)
       "-" -> subtraction(left, right, fhirPathTypeResolver)
-      "&" -> concat(left, right)
+      "&" -> concat(left, right, fhirPathTypeResolver)
       else -> error("Unknown additive operator: $op")
     }
   }
@@ -247,15 +262,15 @@ internal class FhirPathEvaluator(
   override fun visitAndExpression(ctx: fhirpathParser.AndExpressionContext): Collection<Any> {
     val left = visit(ctx.expression(0)!!)
     val right = visit(ctx.expression(1)!!)
-    return and(left, right)
+    return and(left, right, fhirPathTypeResolver)
   }
 
   override fun visitOrExpression(ctx: fhirpathParser.OrExpressionContext): Collection<Any> {
     val left = visit(ctx.expression(0)!!)
     val right = visit(ctx.expression(1)!!)
     return when (ctx.getChild(1)!!.text) {
-      "or" -> or(left, right)
-      "xor" -> xor(left, right)
+      "or" -> or(left, right, fhirPathTypeResolver)
+      "xor" -> xor(left, right, fhirPathTypeResolver)
       else -> error("Unknown operator in orExpression")
     }
   }
@@ -265,7 +280,7 @@ internal class FhirPathEvaluator(
   ): Collection<Any> {
     val left = visit(ctx.expression(0)!!)
     val right = visit(ctx.expression(1)!!)
-    return implies(left, right)
+    return implies(left, right, fhirPathTypeResolver)
   }
 
   // Term
@@ -403,7 +418,7 @@ internal class FhirPathEvaluator(
         return evaluateWithThis(context.singleOrNull()) {
           val criterion = visit(params[0])
           check(criterion.size <= 1) { "iif cannot be called with multiple expressions" }
-          when (criterion.singleOrNull()) {
+          when (criterion.singleOrNull()?.toFhirPathType(fhirPathTypeResolver)) {
             true -> visit(params[1])
             false,
             null -> params.getOrNull(2)?.let { visit(it) } ?: emptyList()
@@ -420,7 +435,9 @@ internal class FhirPathEvaluator(
           context
             .asSequence()
             .mapIndexed { index, it ->
-              withIterationScope(it, index) { visit(expression).singleOrNull() == true }
+              withIterationScope(it, index) {
+                visit(expression).singleOrNull()?.toFhirPathType(fhirPathTypeResolver) == true
+              }
             }
             .any { it }
         )
@@ -433,7 +450,9 @@ internal class FhirPathEvaluator(
           context
             .asSequence()
             .mapIndexed { index, it ->
-              withIterationScope(it, index) { visit(expression).singleOrNull() == true }
+              withIterationScope(it, index) {
+                visit(expression).singleOrNull()?.toFhirPathType(fhirPathTypeResolver) == true
+              }
             }
             .all { it }
         )
@@ -443,7 +462,9 @@ internal class FhirPathEvaluator(
         // [specification](https://hl7.org/fhirpath/STU3/en/#wherecriteria--this-index--boolean--collection).
         val expression = functionNode.paramList()!!.expression().single()
         context.filterIndexed { index, it ->
-          withIterationScope(it, index) { visit(expression).singleOrNull() == true }
+          withIterationScope(it, index) {
+            visit(expression).singleOrNull()?.toFhirPathType(fhirPathTypeResolver) == true
+          }
         }
       }
       "select" -> {
@@ -495,7 +516,10 @@ internal class FhirPathEvaluator(
         // [specification](https://hl7.org/fhirpath/STU3/en/#tracename--string--projection-this-index--any--collection).
 
         // Logger label
-        val name = visit(functionNode.paramList()!!.expression()[0]).single() as String
+        val name =
+          visit(functionNode.paramList()!!.expression()[0])
+            .single()
+            .toFhirPathType(fhirPathTypeResolver) as String
 
         // If projection is provided, evaluate it for each item in context; otherwise log context
         val projectionExpr = functionNode.paramList()!!.expression().getOrNull(1)

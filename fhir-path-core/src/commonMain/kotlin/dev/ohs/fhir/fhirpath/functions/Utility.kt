@@ -110,7 +110,7 @@ internal fun Collection<Any>.lowBoundary(
   val value =
     singleOrNull()?.toFhirPathType(fhirPathTypeResolver)?.coerceToType(FhirPathSystemType.DECIMAL)
       ?: return emptyList()
-  val precision = params.singleOrNull() as? Int
+  val precision = params.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) as? Int
 
   return when (value) {
     is FhirPathDecimal -> computeDecimalLowBoundary(value, precision)
@@ -196,7 +196,7 @@ internal fun Collection<Any>.highBoundary(
   val value =
     singleOrNull()?.toFhirPathType(fhirPathTypeResolver)?.coerceToType(FhirPathSystemType.DECIMAL)
       ?: return emptyList()
-  val precision = params.singleOrNull() as? Int
+  val precision = params.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) as? Int
 
   return when (value) {
     is FhirPathDecimal -> computeDecimalHighBoundary(value, precision)

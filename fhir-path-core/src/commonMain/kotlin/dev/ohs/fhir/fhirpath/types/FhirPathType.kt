@@ -47,78 +47,31 @@ interface FhirPathType {
   val namespace: String
   val typeName: String
 
+  /**
+   * Direct base type within this type hierarchy (e.g. `FHIR.code` -> `FHIR.string`, `FHIR.Age` ->
+   * `FHIR.Quantity`, `FHIR.Dosage` -> `FHIR.BackboneElement` in R4/R4B or `FHIR.BackboneType` in
+   * R5), or `null` at the root of the hierarchy.
+   */
+  val baseType: FhirPathType?
+    get() = null
+
   fun isSubtypeOf(superType: FhirPathType): Boolean {
-    if (this == superType || typeName == superType.typeName) return true
-    return isPrimitiveSubtypeOf(superType) ||
-      isQuantitySubtypeOf(superType) ||
-      isBackboneElementSubtypeOf(superType) ||
-      isResourceSubtypeOf(superType)
-  }
+    // Unlike other System types such as `Boolean` or `String`—whose FHIR counterparts are
+    // lowercase (`boolean`, `string`), so `x is Boolean` resolves to `System.Boolean`—`Quantity`
+    // exists in both namespaces with the same casing. Because unqualified names resolve in `FHIR`
+    // before `System`, `x is Quantity` resolves to `FHIR.Quantity`. This special case is carved
+    // out so `System.Quantity` literals (e.g. `10 'mg'`) still match `Quantity` in `is`, `as`, and
+    // `ofType` (note: explicitly qualified `FHIR.Quantity` matches too since `isSubtypeOf` only
+    // sees the resolved type).
+    if (this == FhirPathSystemType.QUANTITY && superType.typeName == "Quantity") return true
+    if (namespace != superType.namespace) return false
 
-  private fun isPrimitiveSubtypeOf(superType: FhirPathType): Boolean {
-    return when (superType.typeName.lowercase()) {
-      "uri" ->
-        when (typeName) {
-          "uuid",
-          "oid",
-          "url",
-          "canonical",
-          "uri" -> true
-          else -> false
-        }
-      "string" ->
-        when (typeName) {
-          "code",
-          "id",
-          "markdown",
-          "string" -> true
-          else -> false
-        }
-      "integer" ->
-        when (typeName) {
-          "positiveInt",
-          "unsignedInt",
-          "integer" -> true
-          else -> false
-        }
-      else -> false
+    var current: FhirPathType? = this
+    while (current != null) {
+      if (current == superType) return true
+      current = current.baseType
     }
-  }
-
-  private fun isQuantitySubtypeOf(superType: FhirPathType): Boolean {
-    if (!superType.typeName.equals("Quantity", ignoreCase = true)) return false
-    return when (typeName) {
-      "Age",
-      "Count",
-      "Distance",
-      "Duration",
-      "Quantity" -> true
-      else -> false
-    }
-  }
-
-  // In R4 and R4B these complex types specialize BackboneElement; in R5 they specialize
-  // BackboneType instead.
-  private fun isBackboneElementSubtypeOf(superType: FhirPathType): Boolean {
-    if (superType.typeName != "BackboneElement") return false
-    if (this !is FhirType) return false
-    if (fhirVersion != FhirVersion.R4 && fhirVersion != FhirVersion.R4B) return false
-    return when (typeName) {
-      "Dosage",
-      "ElementDefinition",
-      "MarketingStatus",
-      "Population",
-      "ProdCharacteristic",
-      "ProductShelfLife",
-      "SubstanceAmount",
-      "Timing" -> true
-      else -> false
-    }
-  }
-
-  private fun isResourceSubtypeOf(superType: FhirPathType): Boolean {
-    if (superType.typeName != "Resource" && superType.typeName != "DomainResource") return false
-    return this is FhirType && this.typeName != "Element"
+    return false
   }
 }
 
@@ -132,6 +85,51 @@ interface FhirType : FhirPathType {
 
 /** FHIR primitive types (e.g. `string`, `code`, `boolean`). Used by `hasValue()`. */
 interface FhirPrimitiveType : FhirType
+
+/**
+ * Abstract FHIR base types that have no concrete generated enum entry (e.g. `Base`, `Element`,
+ * `DataType`, `PrimitiveType`, `BackboneType`, and R5 `Resource`/`DomainResource`).
+ */
+data class FhirAbstractType(override val typeName: String, override val fhirVersion: FhirVersion) :
+  FhirType {
+  override val baseType: FhirType?
+    get() =
+      when (typeName) {
+        "Base" -> null
+        "Element",
+        "Resource" -> FhirAbstractType("Base", fhirVersion)
+        "DataType" -> FhirAbstractType("Element", fhirVersion)
+        "PrimitiveType",
+        "BackboneType" -> FhirAbstractType("DataType", fhirVersion)
+        "DomainResource" -> FhirAbstractType("Resource", fhirVersion)
+        else -> null
+      }
+
+  companion object {
+    private val R4_TYPES = setOf("Base", "Element")
+    private val R4B_TYPES = setOf("Base", "Element", "DataType")
+    private val R5_TYPES =
+      setOf(
+        "Base",
+        "Element",
+        "DataType",
+        "PrimitiveType",
+        "BackboneType",
+        "Resource",
+        "DomainResource",
+      )
+
+    fun fromString(name: String, fhirVersion: FhirVersion): FhirAbstractType? {
+      val supported =
+        when (fhirVersion) {
+          FhirVersion.R4 -> R4_TYPES
+          FhirVersion.R4B -> R4B_TYPES
+          FhirVersion.R5 -> R5_TYPES
+        }
+      return if (name in supported) FhirAbstractType(name, fhirVersion) else null
+    }
+  }
+}
 
 enum class FhirPathSystemType(override val typeName: String) : FhirPathType {
   BOOLEAN("Boolean"),
