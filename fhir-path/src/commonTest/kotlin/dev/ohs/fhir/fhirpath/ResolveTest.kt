@@ -295,12 +295,12 @@ class ResolveTest {
 
   @Test
   fun `resolves a reference to the container resource`() {
-    val patient: Resource =
+    fun patient(id: String): Resource =
       json.decodeFromString(
         """
         {
           "resourceType": "Patient",
-          "id": "p5",
+          "id": "$id",
           "contained": [
             {
               "resourceType": "Provenance",
@@ -312,7 +312,17 @@ class ResolveTest {
         }
         """
       )
-    assertEquals(listOf("p5"), ids("Patient.contained.target.resolve().id", patient))
+    assertEquals(listOf("p5"), ids("Patient.contained.target.resolve().id", patient("p5")))
+    assertEquals(
+      listOf("p6"),
+      fhirPathEngine
+        .evaluateExpression(
+          "%patient.contained.target.resolve().id",
+          patient("p5"),
+          mapOf("patient" to patient("p6")),
+        )
+        .toList(),
+    )
     assertEquals(emptyList(), calls)
   }
 

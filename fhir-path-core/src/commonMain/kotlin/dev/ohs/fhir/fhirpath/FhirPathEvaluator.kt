@@ -74,6 +74,7 @@ internal class FhirPathEvaluator(
   private val resolveReference: ((reference: String) -> Any?)? = null,
 ) : fhirpathBaseVisitor<Collection<Any>>() {
   private val resource: Any? = context
+  private val resourceType by lazy { fhirPathTypeResolver.resolveFromString("Resource") }
 
   // The evaluated resource, the variables and the resources `resolveReference` has returned. The
   // container resource of each of their nodes is listed, by the node's class, when `resolve()`
@@ -728,9 +729,7 @@ internal class FhirPathEvaluator(
   }
 
   private fun isResource(value: Any): Boolean =
-    fhirPathTypeResolver
-      .resolveFromObject(value)
-      ?.isSubtypeOf(fhirPathTypeResolver.resolveFromString("Resource")) == true
+    fhirPathTypeResolver.resolveFromObject(value)?.isSubtypeOf(resourceType) == true
 
   /**
    * Returns the container resource of [item] (the resource that holds the item, or the resource
