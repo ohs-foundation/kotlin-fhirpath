@@ -18,6 +18,7 @@ package dev.ohs.fhir.fhirpath
 
 import dev.ohs.fhir.fhirpath.terminology.TerminologyService
 import dev.ohs.fhir.model.r4.Resource
+import dev.ohs.fhir.model.r4.Uri
 import dev.ohs.fhir.model.r4.ValueSet
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -51,6 +52,14 @@ private fun evaluate(engine: FhirPathEngine, case: MemberOfCase): String {
 
 private const val ALPHA = "http://example.org/fhirpath-memberof/CodeSystem/alpha"
 
+private const val TEST_VALUE_SET = "http://example.org/fhirpath-memberof/ValueSet/test"
+
+/** A value set at [TEST_VALUE_SET] with the given `compose` and `expansion` JSON. */
+private fun valueSet(body: String): ValueSet =
+  jsonR4.decodeFromString(
+    """{"resourceType":"ValueSet","url":"$TEST_VALUE_SET","status":"active",$body}"""
+  )
+
 /**
  * A value set whose compose lists the code A1, with a modifier extension on the named element of
  * the compose, and optionally an expansion that contains the code A2.
@@ -66,9 +75,7 @@ private fun valueSetWithModifierExtension(element: String, expansion: Boolean): 
     if (expansion) {
       ""","expansion":{"timestamp":"2026-01-01T00:00:00Z","contains":[{"system":"$ALPHA","code":"A2"}]}"""
     } else ""
-  return jsonR4.decodeFromString(
-    """{"resourceType":"ValueSet","url":"http://example.org/fhirpath-memberof/ValueSet/modifier","status":"active","compose":$compose$expansionJson}"""
-  )
+  return valueSet(""""compose":$compose$expansionJson""")
 }
 
 private fun engineFor(valueSet: ValueSet): FhirPathEngine =
@@ -83,8 +90,7 @@ private fun evaluate(engine: FhirPathEngine, code: String): String =
       note = "",
       resource =
         """{"resourceType":"Observation","status":"final","code":{"coding":[{"system":"$ALPHA","code":"$code"}]}}""",
-      expression =
-        "Observation.code.coding.memberOf('http://example.org/fhirpath-memberof/ValueSet/modifier')",
+      expression = "Observation.code.coding.memberOf('$TEST_VALUE_SET')",
       hl7Result = "",
     ),
   )
@@ -170,6 +176,35 @@ class MemberOfTest {
     val engine = engineFor(valueSetWithModifierExtension("compose", expansion = true))
     // A1 is in the compose only, A2 in the expansion only.
     assertEquals(listOf("false", "true"), listOf(evaluate(engine, "A1"), evaluate(engine, "A2")))
+  }
+
+  @Test
+  fun memberOf_codeStoredAsEnumeration() {
+    val gender = "http://hl7.org/fhir/administrative-gender"
+    val engine =
+      engineFor(
+        valueSet(""""compose":{"include":[{"system":"$gender","concept":[{"code":"male"}]}]}""")
+      )
+    val results =
+      listOf("male", "female").map { code ->
+        val patient =
+          jsonR4.decodeFromString<Resource>("""{"resourceType":"Patient","gender":"$code"}""")
+        engine.evaluateExpression("Patient.gender.memberOf('$TEST_VALUE_SET')", patient).toList()
+      }
+    assertEquals(listOf<List<Any>>(listOf(true), listOf(false)), results)
+  }
+
+  @Test
+  fun memberOf_valueSetAsFhirUri() {
+    val case = memberOfCases.first { it.id == "S001" }
+    val url = case.expression.substringAfter(".memberOf('").substringBefore("')")
+    val result =
+      engine.evaluateExpression(
+        case.expression.substringBefore(".memberOf(") + ".memberOf(%valueSet)",
+        jsonR4.decodeFromString<Resource>(case.resource),
+        mapOf("valueSet" to Uri(value = url)),
+      )
+    assertEquals(listOf<Any>(true), result.toList())
   }
 
   @Test

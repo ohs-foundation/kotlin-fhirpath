@@ -113,9 +113,10 @@ internal fun Collection<Any>.conformsTo(
 }
 
 /**
- * Returns whether the input is in the given value set. The input is a single `code`, `string`,
- * `uri`, `Coding` or `CodeableConcept`. Returns an empty list for any other input, if there is no
- * [terminologyService], or if the value set cannot be found or evaluated.
+ * Returns whether the input is in the given value set. The input is a single string-like primitive
+ * (such as `code`, `string` or `uri`), `Coding` or `CodeableConcept`. Returns an empty list for any
+ * other input, if there is no [terminologyService], or if the value set cannot be found or
+ * evaluated.
  *
  * See [specification](https://hl7.org/fhir/R5/fhirpath.html#functions).
  */
@@ -126,57 +127,37 @@ internal fun Collection<Any>.memberOf(
   terminologyService: TerminologyService?,
 ): Collection<Boolean> {
   val item = singleOrNull() ?: return emptyList()
-  val valueSet = params.singleOrNull() as? String ?: return emptyList()
+  val valueSet = params.singleOrNull()?.unwrapString(fhirPathTypeResolver) ?: return emptyList()
   if (terminologyService == null) return emptyList()
 
-  fun codingMembership(coding: Any): ValueSetMembership {
-    val system = fhirModelNavigator.primitiveValue(coding, "system")
-    val code = fhirModelNavigator.primitiveValue(coding, "code")
-    // A Coding without a system or a code is not in any value set that can be found.
-    return if (system == null || code == null) {
-      terminologyService.memberOf(valueSet, system = null, code = null)
-    } else {
-      terminologyService.memberOf(valueSet, system, code)
-    }
+  fun Any.field(name: String) =
+    fhirModelNavigator.accessProperty(this, name)?.unwrapString(fhirPathTypeResolver)
+
+  // A Coding without both a system and a code has no code to look up.
+  fun Any.codingCode(): Pair<String?, String?> {
+    val system = field("system")
+    val code = field("code")
+    return if (system == null || code == null) null to null else system to code
   }
 
-  val membership =
+  val codes =
     when (fhirPathTypeResolver.resolveFromObject(item)?.typeName) {
-      "code",
-      "string",
-      "uri" ->
-        (fhirModelNavigator.accessProperty(item, "value") as? String)?.let {
-          terminologyService.memberOf(valueSet, system = null, code = it)
-        }
-      "String" -> terminologyService.memberOf(valueSet, system = null, code = item as String)
-      "Coding" -> codingMembership(item)
-      "CodeableConcept" -> {
-        val memberships =
-          (fhirModelNavigator.accessProperty(item, "coding") as? List<*>)
-            .orEmpty()
-            .filterNotNull()
-            .map(::codingMembership)
-        when {
-          memberships.isEmpty() -> terminologyService.memberOf(valueSet, system = null, code = null)
-          ValueSetMembership.IN in memberships -> ValueSetMembership.IN
-          ValueSetMembership.UNKNOWN in memberships -> ValueSetMembership.UNKNOWN
-          else -> ValueSetMembership.OUT
-        }
-      }
-      else -> null
+      "Coding" -> listOf(item.codingCode())
+      "CodeableConcept" ->
+        (fhirModelNavigator.accessProperty(item, "coding") as? List<*>)
+          .orEmpty()
+          .filterNotNull()
+          .map { it.codingCode() }
+      else -> listOf(null to (item.unwrapString(fhirPathTypeResolver) ?: return emptyList()))
     }
-  return when (membership) {
-    ValueSetMembership.IN -> listOf(true)
-    ValueSetMembership.OUT -> listOf(false)
-    ValueSetMembership.UNKNOWN,
-    null -> emptyList()
+  // A CodeableConcept without codings has no code to look up either.
+  val memberships =
+    codes
+      .ifEmpty { listOf(null to null) }
+      .map { (system, code) -> terminologyService.memberOf(valueSet, system, code) }
+  return when {
+    ValueSetMembership.IN in memberships -> listOf(true)
+    ValueSetMembership.UNKNOWN in memberships -> emptyList()
+    else -> listOf(false)
   }
 }
-
-/** Returns the string value of a primitive property, or null if the property or value is absent. */
-internal fun FhirModelNavigator.primitiveValue(obj: Any, propertyName: String): String? =
-  when (val property = accessProperty(obj, propertyName)) {
-    null -> null
-    is String -> property
-    else -> accessProperty(property, "value") as? String
-  }

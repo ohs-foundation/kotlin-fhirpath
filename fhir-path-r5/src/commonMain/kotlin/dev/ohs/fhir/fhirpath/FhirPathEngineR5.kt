@@ -32,4 +32,4 @@ fun FhirPathEngine.Companion.forR5(block: FhirPathEngine.Config.() -> Unit = {})
 
 /** Returns a [TerminologyService] that answers from the given value sets. */
 fun TerminologyService.Companion.forR5(valueSets: Collection<ValueSet>): TerminologyService =
-  ValueSetTerminologyService(valueSets, FhirR5ModelNavigator)
+  ValueSetTerminologyService(valueSets, FhirR5ModelNavigator, FhirR5TypeResolver)

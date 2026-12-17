@@ -32,4 +32,4 @@ fun FhirPathEngine.Companion.forR4B(block: FhirPathEngine.Config.() -> Unit = {}
 
 /** Returns a [TerminologyService] that answers from the given value sets. */
 fun TerminologyService.Companion.forR4B(valueSets: Collection<ValueSet>): TerminologyService =
-  ValueSetTerminologyService(valueSets, FhirR4BModelNavigator)
+  ValueSetTerminologyService(valueSets, FhirR4BModelNavigator, FhirR4BTypeResolver)

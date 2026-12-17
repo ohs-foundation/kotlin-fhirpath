@@ -313,7 +313,8 @@ internal fun Collection<Any>.join(
   )
 }
 
-private fun Any.unwrapString(fhirPathTypeResolver: FhirPathTypeResolver): String? {
+/** Returns the string value of a FHIR or System string-like primitive, or null. */
+internal fun Any.unwrapString(fhirPathTypeResolver: FhirPathTypeResolver): String? {
   return when (this) {
     is String -> this
     else -> toFhirPathType(fhirPathTypeResolver) as? String

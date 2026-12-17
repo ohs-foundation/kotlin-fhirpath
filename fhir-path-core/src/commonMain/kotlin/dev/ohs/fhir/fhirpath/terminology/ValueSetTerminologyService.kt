@@ -16,11 +16,12 @@
 
 package dev.ohs.fhir.fhirpath.terminology
 
-import dev.ohs.fhir.fhirpath.functions.primitiveValue
+import dev.ohs.fhir.fhirpath.functions.unwrapString
 import dev.ohs.fhir.fhirpath.model.FhirModelNavigator
 import dev.ohs.fhir.fhirpath.terminology.ValueSetMembership.IN
 import dev.ohs.fhir.fhirpath.terminology.ValueSetMembership.OUT
 import dev.ohs.fhir.fhirpath.terminology.ValueSetMembership.UNKNOWN
+import dev.ohs.fhir.fhirpath.types.FhirPathTypeResolver
 
 /**
  * A [TerminologyService] that answers from a collection of ValueSet resources, without a code
@@ -35,6 +36,7 @@ import dev.ohs.fhir.fhirpath.terminology.ValueSetMembership.UNKNOWN
 class ValueSetTerminologyService(
   valueSets: Collection<Any>,
   private val fhirModelNavigator: FhirModelNavigator,
+  private val fhirPathTypeResolver: FhirPathTypeResolver,
 ) : TerminologyService {
 
   private val valueSetsByUrl: Map<String, List<Any>> =
@@ -84,7 +86,7 @@ class ValueSetTerminologyService(
   }
 
   private fun contains(entry: Any, system: String?, code: String): Boolean =
-    matches(entry, fhirModelNavigator.primitiveValue(entry, "system"), system, code) ||
+    matches(entry, field(entry, "system"), system, code) ||
       children(entry, "contains").any { contains(it, system, code) }
 
   private fun composeMembership(
@@ -122,8 +124,8 @@ class ValueSetTerminologyService(
     }
     val memberships =
       children(conceptSet, "valueSet").map { imported ->
-        val canonical = imported as? String ?: fhirModelNavigator.accessProperty(imported, "value")
-        (canonical as? String)?.let { membership(it, system, code, visited) } ?: UNKNOWN
+        imported.unwrapString(fhirPathTypeResolver)?.let { membership(it, system, code, visited) }
+          ?: UNKNOWN
       } + listOfNotNull(systemMembership(conceptSet, system, code))
     // A code is in the concept set if it is in the system part and in every imported value set.
     return when {
@@ -140,7 +142,7 @@ class ValueSetTerminologyService(
     system: String?,
     code: String,
   ): ValueSetMembership? {
-    val conceptSetSystem = fhirModelNavigator.primitiveValue(conceptSet, "system") ?: return null
+    val conceptSetSystem = field(conceptSet, "system") ?: return null
     if (system != null && system != conceptSetSystem) return OUT
     val concepts = children(conceptSet, "concept")
     // A filter, or a whole code system, needs the code system to evaluate.
@@ -149,8 +151,7 @@ class ValueSetTerminologyService(
   }
 
   private fun matches(element: Any, elementSystem: String?, system: String?, code: String) =
-    fhirModelNavigator.primitiveValue(element, "code") == code &&
-      (system == null || system == elementSystem)
+    field(element, "code") == code && (system == null || system == elementSystem)
 
   private fun anyOf(memberships: List<ValueSetMembership>): ValueSetMembership =
     when {
@@ -163,13 +164,15 @@ class ValueSetTerminologyService(
   private fun hasModifierExtension(element: Any): Boolean =
     children(element, "modifierExtension").isNotEmpty()
 
+  private fun field(obj: Any, propertyName: String): String? =
+    fhirModelNavigator.accessProperty(obj, propertyName)?.unwrapString(fhirPathTypeResolver)
+
   private fun children(obj: Any, propertyName: String): List<Any> =
     (fhirModelNavigator.accessProperty(obj, propertyName) as? List<*>).orEmpty().filterNotNull()
 
-  private fun url(valueSet: Any): String? = fhirModelNavigator.primitiveValue(valueSet, "url")
+  private fun url(valueSet: Any): String? = field(valueSet, "url")
 
-  private fun version(valueSet: Any): String? =
-    fhirModelNavigator.primitiveValue(valueSet, "version")
+  private fun version(valueSet: Any): String? = field(valueSet, "version")
 
   private companion object {
     /** Orders versions part by part, numerically where both parts are numbers. Null is lowest. */
