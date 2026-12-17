@@ -402,25 +402,22 @@ val fhirPathEngineStrict = FhirPathEngine.forR4 { strictMode = true }
 strictEngine.evaluateExpression("name.given1", patient) // Throws IllegalStateException
 ```
 
-### Using `memberOf`
+### Setting a terminology service
 
-`memberOf` needs a `TerminologyService`. `ValueSetTerminologyService` answers from ValueSet
-resources you already have, using their `expansion` and enumerated `compose`:
+Terminology functions such as `memberOf` need a `TerminologyService`, which answers whether a code
+is in a value set. Without one, they return an empty result.
+
+`ValueSetTerminologyService` answers from ValueSet resources you already have, using their
+`expansion` and enumerated `compose`, without a terminology server:
 
 ```kotlin
 val valueSets: List<ValueSet> = ... // e.g. the value sets of an implementation guide
 val fhirPathEngine =
   FhirPathEngine.forR4 { terminologyService = TerminologyService.forR4(valueSets) }
-
-fhirPathEngine.evaluateExpression(
-  "code.memberOf('http://example.org/ValueSet/vaccines')",
-  observation,
-)
-// [true]
 ```
 
-The result is empty if there is no terminology service, or if the value set cannot be found or
-needs a code system to evaluate. Implement `TerminologyService` to answer from another source.
+A value set it cannot find, or that needs a code system to evaluate, gives an empty result. To
+answer from another source, such as a terminology server, implement `TerminologyService`.
 
 ## Developer Guide
 
