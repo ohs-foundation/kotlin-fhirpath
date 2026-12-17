@@ -408,9 +408,8 @@ Terminology functions such as `memberOf` need a `TerminologyService`, which answ
 is in a value set. Without one, they return an empty result.
 
 `ValueSetTerminologyService` answers from ValueSet resources you already have, using their
-`expansion` and enumerated `compose`. It never calls a server while evaluating, so on every
-platform you can expand the value sets you need ahead of time (for example with a terminology
-server's `$expand`) and pass them in:
+`expansion` and enumerated `compose`. It never calls a server while evaluating, so get the value
+sets you need ahead of time and pass them in:
 
 ```kotlin
 val valueSets: List<ValueSet> = ... // e.g. the value sets of an implementation guide
