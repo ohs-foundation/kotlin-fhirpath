@@ -63,4 +63,7 @@ abstract class FhirModelNavigator {
   protected abstract fun getProperty(obj: Any, propertyName: String): Any?
 
   protected abstract fun unwrapProperty(any: Any): Any
+
+  /** Returns all children of the object, with choice type values unwrapped. */
+  internal fun getUnwrappedChildren(obj: Any): List<Any> = getAllChildren(obj).map(::unwrapProperty)
 }
