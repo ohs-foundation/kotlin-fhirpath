@@ -17,6 +17,8 @@
 package dev.ohs.fhir.fhirpath.functions
 
 import dev.ohs.fhir.fhirpath.model.FhirModelNavigator
+import dev.ohs.fhir.fhirpath.terminology.TerminologyService
+import dev.ohs.fhir.fhirpath.terminology.ValueSetMembership
 import dev.ohs.fhir.fhirpath.toFhirPathType
 import dev.ohs.fhir.fhirpath.types.FhirPathTypeResolver
 import dev.ohs.fhir.fhirpath.types.FhirPrimitiveType
@@ -110,4 +112,54 @@ internal fun Collection<Any>.conformsTo(
     return emptyList()
   }
   return listOf(fhirPathTypeResolver.resolveFromObject(item) == targetType)
+}
+
+/**
+ * Returns whether the input is in the given value set. The input is a single string-like primitive
+ * (such as `code`, `string` or `uri`), `Coding` or `CodeableConcept`. Returns an empty list for any
+ * other input, if there is no [terminologyService], or if the value set cannot be found or
+ * evaluated.
+ *
+ * See [specification](https://hl7.org/fhir/R5/fhirpath.html#functions).
+ */
+internal fun Collection<Any>.memberOf(
+  params: List<Any>,
+  fhirPathTypeResolver: FhirPathTypeResolver,
+  fhirModelNavigator: FhirModelNavigator,
+  terminologyService: TerminologyService?,
+): Collection<Boolean> {
+  val item = singleOrNull() ?: return emptyList()
+  val valueSet = params.singleOrNull()?.unwrapString(fhirPathTypeResolver) ?: return emptyList()
+  if (terminologyService == null) return emptyList()
+
+  fun Any.field(name: String) =
+    fhirModelNavigator.accessProperty(this, name)?.unwrapString(fhirPathTypeResolver)
+
+  // A Coding without both a system and a code has no code to look up.
+  fun Any.codingCode(): Pair<String?, String?> {
+    val system = field("system")
+    val code = field("code")
+    return if (system == null || code == null) null to null else system to code
+  }
+
+  val codes =
+    when (fhirPathTypeResolver.resolveFromObject(item)?.typeName) {
+      "Coding" -> listOf(item.codingCode())
+      "CodeableConcept" ->
+        (fhirModelNavigator.accessProperty(item, "coding") as? List<*>)
+          .orEmpty()
+          .filterNotNull()
+          .map { it.codingCode() }
+      else -> listOf(null to (item.unwrapString(fhirPathTypeResolver) ?: return emptyList()))
+    }
+  // A CodeableConcept without codings has no code to look up either.
+  val memberships =
+    codes
+      .ifEmpty { listOf(null to null) }
+      .map { (system, code) -> terminologyService.memberOf(valueSet, system, code) }
+  return when {
+    ValueSetMembership.IN in memberships -> listOf(true)
+    ValueSetMembership.UNKNOWN in memberships -> emptyList()
+    else -> listOf(false)
+  }
 }
