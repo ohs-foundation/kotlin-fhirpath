@@ -382,6 +382,27 @@ val fhirPathEngineStrict = FhirPathEngine.forR4 { strictMode = true }
 val fhirPathEngineUncached = FhirPathEngine.forR4 { cacheParsedExpressions = false }
 ```
 
+### Resolving references
+
+`resolve()` finds a reference to a contained resource (`#id`) in the container resource of the
+reference, and `#` is that container resource itself. The container resource can be the evaluated
+resource, a resource in a `Bundle` or `Parameters`, or a resource in a variable. This library holds
+no other resources, so any other reference is passed to `resolveReference`. The item is ignored if
+`resolveReference` is not set or does not return a resource, or if the item is a `Reference` without
+a reference.
+
+```kotlin
+val fhirPathEngine = FhirPathEngine.forR4 {
+  resolveReference = { reference -> resources[reference] }
+}
+fhirPathEngine.evaluateExpression("Observation.subject.where(resolve() is Patient)", observation)
+```
+
+If you build resources in code, give each resource its own `Reference` objects. If one `Reference`
+object with a `#` reference is used in two resources, `resolve()` cannot tell which resource it
+belongs to, and ignores it unless it leads to the same resource in both. Resources read from JSON are
+not affected.
+
 ### Evaluating FHIRPath expressions
 
 Use `evaluateExpression` API to evaluate FHIRPath expressions against a FHIR resource:

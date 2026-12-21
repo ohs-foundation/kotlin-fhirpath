@@ -45,6 +45,14 @@ class FhirPathEngine(
 
     /** Evaluates terminology functions such as `memberOf`, or null if there is none. */
     var terminologyService: TerminologyService? = null
+
+    /**
+     * Resolves a reference for the FHIRPath function
+     * [`resolve()`](https://hl7.org/fhir/fhirpath.html#functions): returns the resource it refers
+     * to, or null if there is none. A reference to a contained resource (`#id`) or to the container
+     * resource (`#`) is found by the engine and does not reach this callback.
+     */
+    var resolveReference: ((reference: String) -> Any?)? = null
   }
 
   var traces: Map<String, List<TraceEntry>> = emptyMap()
@@ -90,6 +98,7 @@ class FhirPathEngine(
         terminologyService = config.terminologyService,
         context = base,
         variables = variables,
+        resolveReference = config.resolveReference,
       )
 
     // Convert the items in the result collection from FHIR types to FHIRPath types if it has not
