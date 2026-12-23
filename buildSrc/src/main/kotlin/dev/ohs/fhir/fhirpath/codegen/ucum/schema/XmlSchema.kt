@@ -16,7 +16,6 @@
 
 package dev.ohs.fhir.fhirpath.codegen.ucum.schema
 
-import dev.ohs.fhir.fhirpath.codegen.ucum.UnitComponent
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import nl.adaptivity.xmlutil.serialization.XmlElement
@@ -75,8 +74,16 @@ data class Unit(
   @XmlElement(true) val name: List<String>,
   @XmlElement(true) val property: String,
   val value: UnitValue,
-  @Transient var components: List<UnitComponent> = emptyList(),
-)
+) {
+  val isMetricUnit: Boolean
+    get() = isMetric == "yes"
+
+  val isSpecialUnit: Boolean
+    get() = isSpecial == "yes"
+
+  val isRootArbitraryUnit: Boolean
+    get() = isArbitrary == "yes" && value.Unit == "1"
+}
 
 @Serializable
 @XmlSerialName("value", UCUM_NAMESPACE, "")
