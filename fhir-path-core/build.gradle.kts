@@ -35,12 +35,30 @@ val generateKotlinGrammarSource = tasks.register<AntlrKotlinTask>("generateKotli
     arguments = listOf("-visitor")  // Generate visitors alongside listeners
 
     val outDir = "src/commonMain/kotlin/${packageName!!.replace(".", "/")}"
-    outputDirectory = layout.projectDirectory.dir(outDir).asFile
+    val outDirFile = layout.projectDirectory.dir(outDir).asFile
+    outputDirectory = outDirFile
+    // antlr-kotlin can only generate public declarations. Making the top-level ones internal hides
+    // the whole parser from the public API.
+    doLast {
+        val topLevelPublic = Regex("^public ", RegexOption.MULTILINE)
+        outDirFile.walk().filter { it.extension == "kt" }.forEach { file ->
+            file.writeText(file.readText().replace(topLevelPublic, "internal "))
+        }
+    }
     finalizedBy(rootProject.tasks.named("spotlessApply"))
 }
 
 configure<org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension> {
     jvmToolchain(21)
+    explicitApi()
+
+    compilerOptions { optIn.add("dev.ohs.fhir.fhirpath.InternalFhirPathApi") }
+
+    @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
+    abiValidation {
+        enabled.set(true)
+        filters { exclude { annotatedWith.add("dev.ohs.fhir.fhirpath.InternalFhirPathApi") } }
+    }
 
     jvm()
     wasmJs {

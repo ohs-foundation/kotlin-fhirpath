@@ -16,8 +16,11 @@
 
 package dev.ohs.fhir.fhirpath.types
 
-abstract class FhirPathTypeResolver {
-  fun resolveFromString(string: String): FhirPathType {
+import dev.ohs.fhir.fhirpath.InternalFhirPathApi
+
+@InternalFhirPathApi
+public abstract class FhirPathTypeResolver {
+  public fun resolveFromString(string: String): FhirPathType {
     // Type names may be escaped with backticks, e.g. `FHIR.`Patient``.
     val parts = string.split('.').map { it.removeSurrounding("`") }
     val name = parts.last()
@@ -46,7 +49,7 @@ abstract class FhirPathTypeResolver {
     error("Unknown type $string")
   }
 
-  fun resolveFromObject(value: Any): FhirPathType? {
+  public fun resolveFromObject(value: Any): FhirPathType? {
     FhirPathSystemType.fromObject(value)?.let {
       return it
     }
@@ -61,5 +64,5 @@ abstract class FhirPathTypeResolver {
   protected abstract fun resolveFhirTypeFromObject(value: Any): FhirType?
 
   /** Converts the value to its equivalent FHIRPath system type if one exists. */
-  abstract fun toFhirPathType(value: Any): Any
+  public abstract fun toFhirPathType(value: Any): Any
 }

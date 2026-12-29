@@ -22,7 +22,9 @@ import dev.ohs.fhir.fhirpath.terminology.ValueSetTerminologyService
 import dev.ohs.fhir.fhirpath.types.FhirR5TypeResolver
 import dev.ohs.fhir.model.r5.ValueSet
 
-fun FhirPathEngine.Companion.forR5(block: FhirPathEngine.Config.() -> Unit = {}): FhirPathEngine {
+public fun FhirPathEngine.Companion.forR5(
+  block: FhirPathEngine.Config.() -> Unit = {}
+): FhirPathEngine {
   return FhirPathEngine(
     fhirPathTypeResolver = FhirR5TypeResolver,
     fhirModelNavigator = FhirR5ModelNavigator,
@@ -31,5 +33,5 @@ fun FhirPathEngine.Companion.forR5(block: FhirPathEngine.Config.() -> Unit = {})
 }
 
 /** Returns a [TerminologyService] that answers from the given value sets. */
-fun TerminologyService.Companion.forR5(valueSets: Collection<ValueSet>): TerminologyService =
+public fun TerminologyService.Companion.forR5(valueSets: Collection<ValueSet>): TerminologyService =
   ValueSetTerminologyService(valueSets, FhirR5ModelNavigator, FhirR5TypeResolver)

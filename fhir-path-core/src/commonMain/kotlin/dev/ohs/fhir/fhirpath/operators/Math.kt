@@ -32,7 +32,7 @@ import dev.ohs.fhir.fhirpath.types.times
 import dev.ohs.fhir.fhirpath.types.toFhirPathDecimal
 import kotlin.time.ExperimentalTime
 
-val DECIMAL_MODE =
+internal val DECIMAL_MODE =
   DecimalMode(
     decimalPrecision = 15, // TODO: clarify this with the specification
     roundingMode =

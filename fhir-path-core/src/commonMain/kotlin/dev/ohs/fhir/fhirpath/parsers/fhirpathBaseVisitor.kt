@@ -24,7 +24,7 @@ import org.antlr.v4.kotlinruntime.tree.AbstractParseTreeVisitor
  *
  * @param T The return type of the visit operation. Use [Unit] for operations with no return type
  */
-public abstract class fhirpathBaseVisitor<T> : AbstractParseTreeVisitor<T>(), fhirpathVisitor<T> {
+internal abstract class fhirpathBaseVisitor<T> : AbstractParseTreeVisitor<T>(), fhirpathVisitor<T> {
   /** The default implementation returns the result of calling [visitChildren] on [ctx]. */
   override fun visitIndexerExpression(ctx: fhirpathParser.IndexerExpressionContext): T {
     return this.visitChildren(ctx)

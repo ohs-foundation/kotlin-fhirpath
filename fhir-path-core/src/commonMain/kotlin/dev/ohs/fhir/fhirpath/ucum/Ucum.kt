@@ -20,7 +20,7 @@ import kotlin.Double
 import kotlin.Int
 import kotlin.String
 
-public enum class Prefix(public val code: String, public val power: Int) {
+internal enum class Prefix(public val code: String, public val power: Int) {
   YOTTA("Y", 24),
   ZETTA("Z", 21),
   EXA("E", 18),
@@ -47,7 +47,7 @@ public enum class Prefix(public val code: String, public val power: Int) {
   }
 }
 
-public enum class BaseUnit(public val code: String) {
+internal enum class BaseUnit(public val code: String) {
   METER("m"),
   SECOND("s"),
   GRAM("g"),
@@ -61,7 +61,7 @@ public enum class BaseUnit(public val code: String) {
   }
 }
 
-public enum class Unit(
+internal enum class Unit(
   public val code: String,
   public val base: String,
   public val scalar: Double,

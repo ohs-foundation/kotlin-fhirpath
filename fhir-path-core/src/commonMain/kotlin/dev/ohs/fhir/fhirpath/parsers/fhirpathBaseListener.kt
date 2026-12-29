@@ -24,7 +24,7 @@ import org.antlr.v4.kotlinruntime.tree.TerminalNode
  * This class provides an empty implementation of [fhirpathListener], which can be extended to
  * create a listener which only needs to handle a subset of the available methods.
  */
-public open class fhirpathBaseListener : fhirpathListener {
+internal open class fhirpathBaseListener : fhirpathListener {
   /** The default implementation does nothing. */
   override fun enterIndexerExpression(ctx: fhirpathParser.IndexerExpressionContext) {}
 

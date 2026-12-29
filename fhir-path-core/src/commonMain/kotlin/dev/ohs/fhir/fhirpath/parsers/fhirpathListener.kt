@@ -19,7 +19,7 @@ package dev.ohs.fhir.fhirpath.parsers
 import org.antlr.v4.kotlinruntime.tree.ParseTreeListener
 
 /** This interface defines a complete listener for a parse tree produced by [fhirpathParser]. */
-public interface fhirpathListener : ParseTreeListener {
+internal interface fhirpathListener : ParseTreeListener {
   /**
    * Enter a parse tree produced by the `indexerExpression` labeled alternative in
    * [fhirpathParser.expression].

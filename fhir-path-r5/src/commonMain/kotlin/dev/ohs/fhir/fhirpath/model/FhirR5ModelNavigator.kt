@@ -25,7 +25,7 @@ import dev.ohs.fhir.model.r5.ext.hasProperty
 import dev.ohs.fhir.model.r5.ext.hasPropertyInChoiceValue
 import dev.ohs.fhir.model.r5.ext.unwrapChoiceValue
 
-object FhirR5ModelNavigator : FhirModelNavigator() {
+internal object FhirR5ModelNavigator : FhirModelNavigator() {
   override fun hasProperty(obj: Any, propertyName: String): Boolean {
     return when (obj) {
       is Resource -> obj.hasProperty(propertyName)

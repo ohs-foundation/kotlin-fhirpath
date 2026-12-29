@@ -409,9 +409,9 @@ strictEngine.evaluateExpression("name.given1", patient) // Throws IllegalStateEx
 Terminology functions such as `memberOf` need a `TerminologyService`, which answers whether a code
 is in a value set. Without one, they return an empty result.
 
-`ValueSetTerminologyService` answers from ValueSet resources you already have, using their
-`expansion` and enumerated `compose`. It never calls a server while evaluating, so get the value
-sets you need ahead of time and pass them in:
+`TerminologyService.forR4` (or `forR4B`, `forR5`) answers from ValueSet resources you already have,
+using their `expansion` and enumerated `compose`. It never calls a server while evaluating, so get
+the value sets you need ahead of time and pass them in:
 
 ```kotlin
 val valueSets: List<ValueSet> = ... // e.g. the value sets of an implementation guide
@@ -471,6 +471,16 @@ This project distinguishes between two types of tests:
     Tests caching of parsed FHIRPath expressions.
   * [TraceTest.kt](fhir-path/src/commonTest/kotlin/dev/ohs/fhir/fhirpath/TraceTest.kt): Verifies the
     logging output of the `trace()` function.
+
+#### Public API
+
+Every published module uses Kotlin's explicit API mode, so a new declaration is public only when it
+says `public`. Declarations that `fhir-path-core` shares with the R4, R4B and R5 modules are marked
+`@InternalFhirPathApi` and are not part of the public API.
+
+Each module's public API is recorded in its `api/` folder. `./gradlew checkKotlinAbi`, which
+`./gradlew check` and CI also run, fails when the public API changes and the record does not. After
+an intended change, run `./gradlew updateKotlinAbi` and commit the updated files.
 
 #### Platform coverage and CI
 

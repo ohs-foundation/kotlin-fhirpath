@@ -1,0 +1,6 @@
+public final class dev/ohs/fhir/fhirpath/FhirPathEngineR5Kt {
+	public static final fun forR5 (Ldev/ohs/fhir/fhirpath/FhirPathEngine$Companion;Lkotlin/jvm/functions/Function1;)Ldev/ohs/fhir/fhirpath/FhirPathEngine;
+	public static final fun forR5 (Ldev/ohs/fhir/fhirpath/terminology/TerminologyService$Companion;Ljava/util/Collection;)Ldev/ohs/fhir/fhirpath/terminology/TerminologyService;
+	public static synthetic fun forR5$default (Ldev/ohs/fhir/fhirpath/FhirPathEngine$Companion;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/ohs/fhir/fhirpath/FhirPathEngine;
+}
+

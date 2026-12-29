@@ -29,16 +29,16 @@ import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.toInstant
 
-data class FhirPathDateTime(
-  val year: Int,
-  val month: Int? = null,
-  val day: Int? = null,
-  val hour: Int? = null,
-  val minute: Int? = null,
-  val second: BigDecimal? = null,
-  val utcOffset: UtcOffset? = null,
+public data class FhirPathDateTime(
+  public val year: Int,
+  public val month: Int? = null,
+  public val day: Int? = null,
+  public val hour: Int? = null,
+  public val minute: Int? = null,
+  public val second: BigDecimal? = null,
+  public val utcOffset: UtcOffset? = null,
 ) {
-  enum class Precision {
+  public enum class Precision {
     YEAR,
     MONTH,
     DAY,
@@ -46,7 +46,7 @@ data class FhirPathDateTime(
     MINUTE,
     SECOND;
 
-    companion object {
+    internal companion object {
       fun fromIntegerPrecision(precision: Int): Precision =
         when (precision) {
           4 -> YEAR
@@ -59,7 +59,7 @@ data class FhirPathDateTime(
     }
   }
 
-  val precision =
+  public val precision: Precision =
     when {
       second != null -> Precision.SECOND
       minute != null -> Precision.MINUTE
@@ -70,7 +70,7 @@ data class FhirPathDateTime(
     }
 
   /** Returns the character count precision for this DateTime value. */
-  val integerPrecision: Int
+  internal val integerPrecision: Int
     get() {
       var p = 4
       if (month != null) p += 2
@@ -88,13 +88,13 @@ data class FhirPathDateTime(
    * Resolves and validates a target precision parameter for DateTime operations. Returns null if
    * [requestedPrecision] is invalid for a DateTime (must be 4, 6, 8, 10, 12, 14, or > 14).
    */
-  fun resolvePrecision(requestedPrecision: Int? = null): Int? {
+  internal fun resolvePrecision(requestedPrecision: Int? = null): Int? {
     val resolved = requestedPrecision ?: integerPrecision
     return if (resolved in setOf(4, 6, 8, 10, 12, 14) || resolved > 14) resolved else null
   }
 
   @OptIn(ExperimentalTime::class)
-  fun compareTo(other: FhirPathDateTime): Int? {
+  public fun compareTo(other: FhirPathDateTime): Int? {
     // A value with a timezone offset cannot be compared to a value without a timezone offset
     if ((utcOffset == null) != (other.utcOffset == null)) {
       return null
@@ -146,8 +146,8 @@ data class FhirPathDateTime(
       .toInstant(utcOffset ?: UtcOffset.ZERO)
   }
 
-  companion object {
-    fun fromString(string: String): FhirPathDateTime {
+  public companion object {
+    public fun fromString(string: String): FhirPathDateTime {
       val regex =
         Regex(
           "^" +

@@ -16,6 +16,8 @@
 
 package dev.ohs.fhir.fhirpath.types
 
+import dev.ohs.fhir.fhirpath.InternalFhirPathApi
+
 /**
  * Engine-internal representation of a type in the FHIRPath type system.
  *
@@ -43,19 +45,20 @@ package dev.ohs.fhir.fhirpath.types
  * See [FHIRPath Specification](https://hl7.org/fhirpath/STU3/en/#types-and-reflection) and
  * [FHIR Types in FHIRPath](https://hl7.org/fhir/R5/fhirpath.html#types).
  */
-interface FhirPathType {
-  val namespace: String
-  val typeName: String
+@InternalFhirPathApi
+public interface FhirPathType {
+  public val namespace: String
+  public val typeName: String
 
   /**
    * Direct base type within this type hierarchy (e.g. `FHIR.code` -> `FHIR.string`, `FHIR.Age` ->
    * `FHIR.Quantity`, `FHIR.Dosage` -> `FHIR.BackboneElement` in R4/R4B or `FHIR.BackboneType` in
    * R5), or `null` at the root of the hierarchy.
    */
-  val baseType: FhirPathType?
+  public val baseType: FhirPathType?
     get() = null
 
-  fun isSubtypeOf(superType: FhirPathType): Boolean {
+  public fun isSubtypeOf(superType: FhirPathType): Boolean {
     // Unlike other System types such as `Boolean` or `String`—whose FHIR counterparts are
     // lowercase (`boolean`, `string`), so `x is Boolean` resolves to `System.Boolean`—`Quantity`
     // exists in both namespaces with the same casing. Because unqualified names resolve in `FHIR`
@@ -75,23 +78,27 @@ interface FhirPathType {
   }
 }
 
-interface FhirType : FhirPathType {
+@InternalFhirPathApi
+public interface FhirType : FhirPathType {
   override val namespace: String
     get() = "FHIR"
 
-  val fhirVersion: FhirVersion
+  public val fhirVersion: FhirVersion
   abstract override val typeName: String
 }
 
 /** FHIR primitive types (e.g. `string`, `code`, `boolean`). Used by `hasValue()`. */
-interface FhirPrimitiveType : FhirType
+@InternalFhirPathApi public interface FhirPrimitiveType : FhirType
 
 /**
  * Abstract FHIR base types that have no concrete generated enum entry (e.g. `Base`, `Element`,
  * `DataType`, `PrimitiveType`, `BackboneType`, and R5 `Resource`/`DomainResource`).
  */
-data class FhirAbstractType(override val typeName: String, override val fhirVersion: FhirVersion) :
-  FhirType {
+@InternalFhirPathApi
+public data class FhirAbstractType(
+  override val typeName: String,
+  override val fhirVersion: FhirVersion,
+) : FhirType {
   override val baseType: FhirType?
     get() =
       when (typeName) {
@@ -105,7 +112,8 @@ data class FhirAbstractType(override val typeName: String, override val fhirVers
         else -> null
       }
 
-  companion object {
+  @InternalFhirPathApi
+  public companion object {
     private val R4_TYPES = setOf("Base", "Element")
     private val R4B_TYPES = setOf("Base", "Element", "DataType")
     private val R5_TYPES =
@@ -119,7 +127,7 @@ data class FhirAbstractType(override val typeName: String, override val fhirVers
         "DomainResource",
       )
 
-    fun fromString(name: String, fhirVersion: FhirVersion): FhirAbstractType? {
+    public fun fromString(name: String, fhirVersion: FhirVersion): FhirAbstractType? {
       val supported =
         when (fhirVersion) {
           FhirVersion.R4 -> R4_TYPES
@@ -131,7 +139,8 @@ data class FhirAbstractType(override val typeName: String, override val fhirVers
   }
 }
 
-enum class FhirPathSystemType(override val typeName: String) : FhirPathType {
+@InternalFhirPathApi
+public enum class FhirPathSystemType(override val typeName: String) : FhirPathType {
   BOOLEAN("Boolean"),
   STRING("String"),
   INTEGER("Integer"),
@@ -148,14 +157,15 @@ enum class FhirPathSystemType(override val typeName: String) : FhirPathType {
    */
   TYPE_INFO("TypeInfo");
 
-  override val namespace = "System"
+  override val namespace: String = "System"
 
-  companion object {
-    fun fromString(value: String): FhirPathSystemType? {
+  @InternalFhirPathApi
+  public companion object {
+    public fun fromString(value: String): FhirPathSystemType? {
       return entries.find { it.typeName == value }
     }
 
-    fun fromObject(value: Any): FhirPathSystemType? {
+    public fun fromObject(value: Any): FhirPathSystemType? {
       return when (value) {
         is TypeInfo -> TYPE_INFO
         is Boolean -> BOOLEAN

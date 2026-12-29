@@ -16,7 +16,10 @@
 
 package dev.ohs.fhir.fhirpath.types
 
-enum class FhirVersion {
+import dev.ohs.fhir.fhirpath.InternalFhirPathApi
+
+@InternalFhirPathApi
+public enum class FhirVersion {
   R4,
   R4B,
   R5,

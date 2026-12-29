@@ -22,13 +22,17 @@ import dev.ohs.fhir.fhirpath.decimalPlaces
 import dev.ohs.fhir.fhirpath.toBigDecimalPreservingScale
 import kotlinx.datetime.LocalTime
 
-data class FhirPathTime(val hour: Int, val minute: Int? = null, val second: BigDecimal? = null) {
-  enum class Precision {
+public data class FhirPathTime(
+  public val hour: Int,
+  public val minute: Int? = null,
+  public val second: BigDecimal? = null,
+) {
+  public enum class Precision {
     HOUR,
     MINUTE,
     SECOND;
 
-    companion object {
+    internal companion object {
       fun fromIntegerPrecision(precision: Int): Precision =
         when (precision) {
           2 -> HOUR
@@ -38,7 +42,7 @@ data class FhirPathTime(val hour: Int, val minute: Int? = null, val second: BigD
     }
   }
 
-  val precision =
+  public val precision: Precision =
     when {
       second != null -> Precision.SECOND
       minute != null -> Precision.MINUTE
@@ -46,7 +50,7 @@ data class FhirPathTime(val hour: Int, val minute: Int? = null, val second: BigD
     }
 
   /** Returns the character count precision for this Time value. */
-  val integerPrecision: Int
+  internal val integerPrecision: Int
     get() {
       var p = 2
       if (minute != null) p += 2
@@ -61,12 +65,12 @@ data class FhirPathTime(val hour: Int, val minute: Int? = null, val second: BigD
    * Resolves and validates a target precision parameter for Time operations. Returns null if
    * [requestedPrecision] is invalid for a Time (must be 2, 4, 6, or > 6).
    */
-  fun resolvePrecision(requestedPrecision: Int? = null): Int? {
+  internal fun resolvePrecision(requestedPrecision: Int? = null): Int? {
     val resolved = requestedPrecision ?: integerPrecision
     return if (resolved in setOf(2, 4, 6) || resolved > 6) resolved else null
   }
 
-  fun compareTo(other: FhirPathTime): Int? {
+  public fun compareTo(other: FhirPathTime): Int? {
     hour.compareTo(other.hour).let { if (it != 0) return it }
 
     if ((minute == null) != (other.minute == null)) return null
@@ -78,8 +82,8 @@ data class FhirPathTime(val hour: Int, val minute: Int? = null, val second: BigD
     return 0
   }
 
-  companion object {
-    fun fromString(string: String): FhirPathTime {
+  public companion object {
+    public fun fromString(string: String): FhirPathTime {
       val regex =
         Regex(
           "^" +
@@ -107,7 +111,7 @@ data class FhirPathTime(val hour: Int, val minute: Int? = null, val second: BigD
       return FhirPathTime(hour, minute, second)
     }
 
-    fun fromLocalTime(localTime: LocalTime): FhirPathTime =
+    public fun fromLocalTime(localTime: LocalTime): FhirPathTime =
       FhirPathTime(
         hour = localTime.hour,
         minute = localTime.minute,

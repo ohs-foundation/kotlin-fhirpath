@@ -1,0 +1,244 @@
+public final class dev/ohs/fhir/fhirpath/FhirPathEngine {
+	public static final field Companion Ldev/ohs/fhir/fhirpath/FhirPathEngine$Companion;
+	public final fun evaluateExpression (Ljava/lang/String;Ljava/lang/Object;Ljava/util/Map;)Ljava/util/Collection;
+	public static synthetic fun evaluateExpression$default (Ldev/ohs/fhir/fhirpath/FhirPathEngine;Ljava/lang/String;Ljava/lang/Object;Ljava/util/Map;ILjava/lang/Object;)Ljava/util/Collection;
+	public final fun getConfig ()Ldev/ohs/fhir/fhirpath/FhirPathEngine$Config;
+	public final fun getTraces ()Ljava/util/Map;
+}
+
+public final class dev/ohs/fhir/fhirpath/FhirPathEngine$Companion {
+}
+
+public final class dev/ohs/fhir/fhirpath/FhirPathEngine$Config {
+	public final fun getCacheParsedExpressions ()Z
+	public final fun getStrictMode ()Z
+	public final fun getTerminologyService ()Ldev/ohs/fhir/fhirpath/terminology/TerminologyService;
+	public final fun setCacheParsedExpressions (Z)V
+	public final fun setStrictMode (Z)V
+	public final fun setTerminologyService (Ldev/ohs/fhir/fhirpath/terminology/TerminologyService;)V
+}
+
+public abstract interface annotation class dev/ohs/fhir/fhirpath/InternalFhirPathApi : java/lang/annotation/Annotation {
+}
+
+public final class dev/ohs/fhir/fhirpath/TraceEntry {
+	public fun <init> (Ljava/lang/Object;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/Object;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/Object;Ljava/lang/String;)Ldev/ohs/fhir/fhirpath/TraceEntry;
+	public static synthetic fun copy$default (Ldev/ohs/fhir/fhirpath/TraceEntry;Ljava/lang/Object;Ljava/lang/String;ILjava/lang/Object;)Ldev/ohs/fhir/fhirpath/TraceEntry;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPath ()Ljava/lang/String;
+	public final fun getValue ()Ljava/lang/Object;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/ohs/fhir/fhirpath/UcumKt {
+	public static final fun toEqualCanonicalized (Ldev/ohs/fhir/fhirpath/types/FhirPathQuantity;)Ldev/ohs/fhir/fhirpath/types/FhirPathQuantity;
+	public static final fun toEquivalentCanonicalized (Ldev/ohs/fhir/fhirpath/types/FhirPathQuantity;)Ldev/ohs/fhir/fhirpath/types/FhirPathQuantity;
+}
+
+public abstract interface class dev/ohs/fhir/fhirpath/terminology/TerminologyService {
+	public static final field Companion Ldev/ohs/fhir/fhirpath/terminology/TerminologyService$Companion;
+	public abstract fun memberOf (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/ohs/fhir/fhirpath/terminology/ValueSetMembership;
+}
+
+public final class dev/ohs/fhir/fhirpath/terminology/TerminologyService$Companion {
+}
+
+public final class dev/ohs/fhir/fhirpath/terminology/ValueSetMembership : java/lang/Enum {
+	public static final field IN Ldev/ohs/fhir/fhirpath/terminology/ValueSetMembership;
+	public static final field OUT Ldev/ohs/fhir/fhirpath/terminology/ValueSetMembership;
+	public static final field UNKNOWN Ldev/ohs/fhir/fhirpath/terminology/ValueSetMembership;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/ohs/fhir/fhirpath/terminology/ValueSetMembership;
+	public static fun values ()[Ldev/ohs/fhir/fhirpath/terminology/ValueSetMembership;
+}
+
+public final class dev/ohs/fhir/fhirpath/types/ClassInfo : dev/ohs/fhir/fhirpath/types/TypeInfo {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/ohs/fhir/fhirpath/types/ClassInfo;
+	public static synthetic fun copy$default (Ldev/ohs/fhir/fhirpath/types/ClassInfo;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/ohs/fhir/fhirpath/types/ClassInfo;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getBaseType ()Ljava/lang/String;
+	public fun getName ()Ljava/lang/String;
+	public fun getNamespace ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/ohs/fhir/fhirpath/types/FhirPathDate {
+	public static final field Companion Ldev/ohs/fhir/fhirpath/types/FhirPathDate$Companion;
+	public fun <init> (ILjava/lang/Integer;Ljava/lang/Integer;)V
+	public synthetic fun <init> (ILjava/lang/Integer;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun compareTo (Ldev/ohs/fhir/fhirpath/types/FhirPathDate;)Ljava/lang/Integer;
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/Integer;
+	public final fun component3 ()Ljava/lang/Integer;
+	public final fun copy (ILjava/lang/Integer;Ljava/lang/Integer;)Ldev/ohs/fhir/fhirpath/types/FhirPathDate;
+	public static synthetic fun copy$default (Ldev/ohs/fhir/fhirpath/types/FhirPathDate;ILjava/lang/Integer;Ljava/lang/Integer;ILjava/lang/Object;)Ldev/ohs/fhir/fhirpath/types/FhirPathDate;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDay ()Ljava/lang/Integer;
+	public final fun getMonth ()Ljava/lang/Integer;
+	public final fun getPrecision ()Ldev/ohs/fhir/fhirpath/types/FhirPathDate$Precision;
+	public final fun getYear ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/ohs/fhir/fhirpath/types/FhirPathDate$Companion {
+	public final fun fromString (Ljava/lang/String;)Ldev/ohs/fhir/fhirpath/types/FhirPathDate;
+}
+
+public final class dev/ohs/fhir/fhirpath/types/FhirPathDate$Precision : java/lang/Enum {
+	public static final field DAY Ldev/ohs/fhir/fhirpath/types/FhirPathDate$Precision;
+	public static final field MONTH Ldev/ohs/fhir/fhirpath/types/FhirPathDate$Precision;
+	public static final field YEAR Ldev/ohs/fhir/fhirpath/types/FhirPathDate$Precision;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/ohs/fhir/fhirpath/types/FhirPathDate$Precision;
+	public static fun values ()[Ldev/ohs/fhir/fhirpath/types/FhirPathDate$Precision;
+}
+
+public final class dev/ohs/fhir/fhirpath/types/FhirPathDateTime {
+	public static final field Companion Ldev/ohs/fhir/fhirpath/types/FhirPathDateTime$Companion;
+	public fun <init> (ILjava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Lcom/ionspin/kotlin/bignum/decimal/BigDecimal;Lkotlinx/datetime/UtcOffset;)V
+	public synthetic fun <init> (ILjava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Lcom/ionspin/kotlin/bignum/decimal/BigDecimal;Lkotlinx/datetime/UtcOffset;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun compareTo (Ldev/ohs/fhir/fhirpath/types/FhirPathDateTime;)Ljava/lang/Integer;
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/Integer;
+	public final fun component3 ()Ljava/lang/Integer;
+	public final fun component4 ()Ljava/lang/Integer;
+	public final fun component5 ()Ljava/lang/Integer;
+	public final fun component6 ()Lcom/ionspin/kotlin/bignum/decimal/BigDecimal;
+	public final fun component7 ()Lkotlinx/datetime/UtcOffset;
+	public final fun copy (ILjava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Lcom/ionspin/kotlin/bignum/decimal/BigDecimal;Lkotlinx/datetime/UtcOffset;)Ldev/ohs/fhir/fhirpath/types/FhirPathDateTime;
+	public static synthetic fun copy$default (Ldev/ohs/fhir/fhirpath/types/FhirPathDateTime;ILjava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Lcom/ionspin/kotlin/bignum/decimal/BigDecimal;Lkotlinx/datetime/UtcOffset;ILjava/lang/Object;)Ldev/ohs/fhir/fhirpath/types/FhirPathDateTime;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDay ()Ljava/lang/Integer;
+	public final fun getHour ()Ljava/lang/Integer;
+	public final fun getMinute ()Ljava/lang/Integer;
+	public final fun getMonth ()Ljava/lang/Integer;
+	public final fun getPrecision ()Ldev/ohs/fhir/fhirpath/types/FhirPathDateTime$Precision;
+	public final fun getSecond ()Lcom/ionspin/kotlin/bignum/decimal/BigDecimal;
+	public final fun getUtcOffset ()Lkotlinx/datetime/UtcOffset;
+	public final fun getYear ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/ohs/fhir/fhirpath/types/FhirPathDateTime$Companion {
+	public final fun fromString (Ljava/lang/String;)Ldev/ohs/fhir/fhirpath/types/FhirPathDateTime;
+}
+
+public final class dev/ohs/fhir/fhirpath/types/FhirPathDateTime$Precision : java/lang/Enum {
+	public static final field DAY Ldev/ohs/fhir/fhirpath/types/FhirPathDateTime$Precision;
+	public static final field HOUR Ldev/ohs/fhir/fhirpath/types/FhirPathDateTime$Precision;
+	public static final field MINUTE Ldev/ohs/fhir/fhirpath/types/FhirPathDateTime$Precision;
+	public static final field MONTH Ldev/ohs/fhir/fhirpath/types/FhirPathDateTime$Precision;
+	public static final field SECOND Ldev/ohs/fhir/fhirpath/types/FhirPathDateTime$Precision;
+	public static final field YEAR Ldev/ohs/fhir/fhirpath/types/FhirPathDateTime$Precision;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/ohs/fhir/fhirpath/types/FhirPathDateTime$Precision;
+	public static fun values ()[Ldev/ohs/fhir/fhirpath/types/FhirPathDateTime$Precision;
+}
+
+public final class dev/ohs/fhir/fhirpath/types/FhirPathDecimal : java/lang/Comparable {
+	public static final field Companion Ldev/ohs/fhir/fhirpath/types/FhirPathDecimal$Companion;
+	public synthetic fun <init> (Lcom/ionspin/kotlin/bignum/decimal/BigDecimal;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun asBigDecimal ()Lcom/ionspin/kotlin/bignum/decimal/BigDecimal;
+	public fun compareTo (Ldev/ohs/fhir/fhirpath/types/FhirPathDecimal;)I
+	public synthetic fun compareTo (Ljava/lang/Object;)I
+	public final fun doubleValue ()D
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDecimalPlaces ()J
+	public fun hashCode ()I
+	public final fun intValue ()I
+	public final fun longValue ()J
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/ohs/fhir/fhirpath/types/FhirPathDecimal$Companion {
+	public final fun fromBigDecimal (Lcom/ionspin/kotlin/bignum/decimal/BigDecimal;)Ldev/ohs/fhir/fhirpath/types/FhirPathDecimal;
+	public final fun fromDouble (D)Ldev/ohs/fhir/fhirpath/types/FhirPathDecimal;
+	public final fun fromInt (I)Ldev/ohs/fhir/fhirpath/types/FhirPathDecimal;
+	public final fun fromLong (J)Ldev/ohs/fhir/fhirpath/types/FhirPathDecimal;
+	public final fun fromString (Ljava/lang/String;)Ldev/ohs/fhir/fhirpath/types/FhirPathDecimal;
+	public final fun getONE ()Ldev/ohs/fhir/fhirpath/types/FhirPathDecimal;
+	public final fun getZERO ()Ldev/ohs/fhir/fhirpath/types/FhirPathDecimal;
+}
+
+public final class dev/ohs/fhir/fhirpath/types/FhirPathQuantity {
+	public fun <init> ()V
+	public fun <init> (Ldev/ohs/fhir/fhirpath/types/FhirPathDecimal;Ljava/lang/String;)V
+	public synthetic fun <init> (Ldev/ohs/fhir/fhirpath/types/FhirPathDecimal;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/ohs/fhir/fhirpath/types/FhirPathDecimal;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ldev/ohs/fhir/fhirpath/types/FhirPathDecimal;Ljava/lang/String;)Ldev/ohs/fhir/fhirpath/types/FhirPathQuantity;
+	public static synthetic fun copy$default (Ldev/ohs/fhir/fhirpath/types/FhirPathQuantity;Ldev/ohs/fhir/fhirpath/types/FhirPathDecimal;Ljava/lang/String;ILjava/lang/Object;)Ldev/ohs/fhir/fhirpath/types/FhirPathQuantity;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getUnit ()Ljava/lang/String;
+	public final fun getValue ()Ldev/ohs/fhir/fhirpath/types/FhirPathDecimal;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/ohs/fhir/fhirpath/types/FhirPathTime {
+	public static final field Companion Ldev/ohs/fhir/fhirpath/types/FhirPathTime$Companion;
+	public fun <init> (ILjava/lang/Integer;Lcom/ionspin/kotlin/bignum/decimal/BigDecimal;)V
+	public synthetic fun <init> (ILjava/lang/Integer;Lcom/ionspin/kotlin/bignum/decimal/BigDecimal;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun compareTo (Ldev/ohs/fhir/fhirpath/types/FhirPathTime;)Ljava/lang/Integer;
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/Integer;
+	public final fun component3 ()Lcom/ionspin/kotlin/bignum/decimal/BigDecimal;
+	public final fun copy (ILjava/lang/Integer;Lcom/ionspin/kotlin/bignum/decimal/BigDecimal;)Ldev/ohs/fhir/fhirpath/types/FhirPathTime;
+	public static synthetic fun copy$default (Ldev/ohs/fhir/fhirpath/types/FhirPathTime;ILjava/lang/Integer;Lcom/ionspin/kotlin/bignum/decimal/BigDecimal;ILjava/lang/Object;)Ldev/ohs/fhir/fhirpath/types/FhirPathTime;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHour ()I
+	public final fun getMinute ()Ljava/lang/Integer;
+	public final fun getPrecision ()Ldev/ohs/fhir/fhirpath/types/FhirPathTime$Precision;
+	public final fun getSecond ()Lcom/ionspin/kotlin/bignum/decimal/BigDecimal;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/ohs/fhir/fhirpath/types/FhirPathTime$Companion {
+	public final fun fromLocalTime (Lkotlinx/datetime/LocalTime;)Ldev/ohs/fhir/fhirpath/types/FhirPathTime;
+	public final fun fromString (Ljava/lang/String;)Ldev/ohs/fhir/fhirpath/types/FhirPathTime;
+}
+
+public final class dev/ohs/fhir/fhirpath/types/FhirPathTime$Precision : java/lang/Enum {
+	public static final field HOUR Ldev/ohs/fhir/fhirpath/types/FhirPathTime$Precision;
+	public static final field MINUTE Ldev/ohs/fhir/fhirpath/types/FhirPathTime$Precision;
+	public static final field SECOND Ldev/ohs/fhir/fhirpath/types/FhirPathTime$Precision;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/ohs/fhir/fhirpath/types/FhirPathTime$Precision;
+	public static fun values ()[Ldev/ohs/fhir/fhirpath/types/FhirPathTime$Precision;
+}
+
+public final class dev/ohs/fhir/fhirpath/types/SimpleTypeInfo : dev/ohs/fhir/fhirpath/types/TypeInfo {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/ohs/fhir/fhirpath/types/SimpleTypeInfo;
+	public static synthetic fun copy$default (Ldev/ohs/fhir/fhirpath/types/SimpleTypeInfo;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/ohs/fhir/fhirpath/types/SimpleTypeInfo;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getBaseType ()Ljava/lang/String;
+	public fun getName ()Ljava/lang/String;
+	public fun getNamespace ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/ohs/fhir/fhirpath/types/TypeInfo {
+	public abstract fun getBaseType ()Ljava/lang/String;
+	public abstract fun getName ()Ljava/lang/String;
+	public abstract fun getNamespace ()Ljava/lang/String;
+}
+
