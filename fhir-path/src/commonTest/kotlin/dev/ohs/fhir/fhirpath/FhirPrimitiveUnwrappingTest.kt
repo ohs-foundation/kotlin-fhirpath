@@ -17,6 +17,7 @@
 package dev.ohs.fhir.fhirpath
 
 import dev.ohs.fhir.fhirpath.types.FhirPathDecimal
+import dev.ohs.fhir.model.r4.String as FhirString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -305,7 +306,7 @@ class FhirPrimitiveUnwrappingTest {
   @Test
   fun `indexer unwraps FHIR integer`() {
     assertEquals(
-      listOf("Gamma"),
+      listOf(FhirString(value = "Gamma")),
       engineR4.evaluateExpression("name[multipleBirth].family", inactivePatient).toList(),
     )
   }
@@ -342,7 +343,7 @@ class FhirPrimitiveUnwrappingTest {
   @Test
   fun `skip unwraps FHIR integer`() {
     assertEquals(
-      listOf("Gamma"),
+      listOf(FhirString(value = "Gamma")),
       engineR4.evaluateExpression("name.skip(multipleBirth).family", inactivePatient).toList(),
     )
   }
@@ -350,11 +351,11 @@ class FhirPrimitiveUnwrappingTest {
   @Test
   fun `skip returns collection unchanged for non-positive count`() {
     assertEquals(
-      listOf("Alpha", "Beta", "Gamma"),
+      listOf(FhirString(value = "Alpha"), FhirString(value = "Beta"), FhirString(value = "Gamma")),
       engineR4.evaluateExpression("name.skip(-1).family", inactivePatient).toList(),
     )
     assertEquals(
-      listOf("Alpha", "Beta", "Gamma"),
+      listOf(FhirString(value = "Alpha"), FhirString(value = "Beta"), FhirString(value = "Gamma")),
       engineR4.evaluateExpression("name.skip(0).family", inactivePatient).toList(),
     )
   }
@@ -384,7 +385,7 @@ class FhirPrimitiveUnwrappingTest {
   @Test
   fun `take unwraps FHIR integer`() {
     assertEquals(
-      listOf("Alpha", "Beta"),
+      listOf(FhirString(value = "Alpha"), FhirString(value = "Beta")),
       engineR4.evaluateExpression("name.take(multipleBirth).family", inactivePatient).toList(),
     )
   }
@@ -466,7 +467,7 @@ class FhirPrimitiveUnwrappingTest {
   @Test
   fun `extension unwraps FHIR uri argument`() {
     assertEquals(
-      listOf("ext-val"),
+      listOf(FhirString(value = "ext-val")),
       engineR4
         .evaluateExpression("Patient.extension(identifier.first().system).value", inactivePatient)
         .toList(),

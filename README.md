@@ -172,20 +172,18 @@ new implementations are needed.
 
 ### FHIR data type conversion
 
-To preserve metadata properties such as `id` and `extension`, FHIR primitive types are kept intact
-during expression evaluation for as long as possible, rather than being converted to their
-corresponding FHIRPath system types.
+FHIRPath distinguishes FHIR model types from FHIRPath system types, such as `FHIR.string`
+(`dev.ohs.fhir.model.r4.String`) vs. `System.String` (`kotlin.String`), or `FHIR.Quantity` vs.
+`System.Quantity` (`FhirPathQuantity`).
 
-However, operations that inspect or compute on underlying primitive values require this conversion.
-For example, when comparing a FHIR string (`FHIR.string`) with a FHIRPath string literal
-(`System.string`), or evaluating a FHIR boolean (`FHIR.boolean`) in a boolean operator, the
-primitive value must be extracted from the FHIR object.
-
-To balance these two requirements, conversions are performed lazily at the point of use. Operators
-and functions unwrap FHIR primitives only when they need the underlying value (such as in
-comparisons, set operations, boolean logic, arithmetic, indexing, or function arguments), while
-intermediate collections continue to hold the original FHIR objects. Any remaining FHIR primitives
-in the final evaluation result are converted before returning.
+Rather than eagerly converting FHIR primitives and `Quantity` values into FHIRPath system types,
+the evaluator keeps the original FHIR objects intact so FHIR-specific properties (such as `id`,
+`extension`, `Quantity.system`, `Quantity.code`, and enumeration code systems) are preserved.
+Conversions happen lazily at the point of use only when an operator or function needs the
+underlying system value, such as in comparisons, set operations, boolean logic, arithmetic,
+indexing, or function arguments. For example, comparing a `FHIR.string` with a string literal,
+evaluating a `FHIR.boolean` in boolean logic, or performing arithmetic on a `FHIR.Quantity`
+extracts the underlying value on demand.
 
 ### Profile validation
 
@@ -397,12 +395,27 @@ val patient = json.decodeFromString<Patient>(patientExampleJson)
 
 val fhirPathEngine = FhirPathEngine.forR4()
 val results = fhirPathEngine.evaluateExpression("name.given", patient)
-// ["Peter", "James", "Jim", "Peter", "James"]
+// [String(value="Peter"), String(value="James"), String(value="Jim"), ...]
 
 // In strict mode, accessing an unrecognized property throws an IllegalStateException
 val fhirPathEngineStrict = FhirPathEngine.forR4 { strictMode = true }
-strictEngine.evaluateExpression("name.given1", patient) // Throws IllegalStateException
+fhirPathEngineStrict.evaluateExpression("name.given1", patient) // Throws IllegalStateException
 ```
+
+Because [FHIR data type conversion](#fhir-data-type-conversion) is lazy, `evaluateExpression()`
+returns the original FHIR model objects unless an operator or function requires conversion to a
+FHIRPath system value:
+
+```
+name.given                 // returns FHIR.string (e.g., dev.ohs.fhir.model.r4.String)
+name.given.substring(0)    // returns System.String (kotlin.String)
+Observation.value          // returns FHIR.Quantity (preserves system, code, unit, comparator)
+Observation.value + 1 'g'  // returns System.Quantity (FhirPathQuantity)
+```
+
+To explicitly unwrap a single FHIR primitive into its FHIRPath system value within an expression,
+use `getValue()` (e.g., `name.first().family.getValue()`, or `name.given.select(getValue())` for a
+collection).
 
 ### Setting a terminology service
 
@@ -462,15 +475,9 @@ This project distinguishes between two types of tests:
   test suite divergences.
 * **Unit tests**: Located in
   [fhir-path/src/commonTest/kotlin/dev/ohs/fhir/fhirpath/](fhir-path/src/commonTest/kotlin/dev/ohs/fhir/fhirpath/),
-  these verify specific, platform-agnostic behaviors and run across all targets:
-  * [AggregateTest.kt](fhir-path/src/commonTest/kotlin/dev/ohs/fhir/fhirpath/AggregateTest.kt):
-    Tests nested aggregates.
-  * [EnvironmentVariablesTest.kt](fhir-path/src/commonTest/kotlin/dev/ohs/fhir/fhirpath/EnvironmentVariablesTest.kt):
-    Tests user-defined external variables.
-  * [ParsedExpressionCacheTest.kt](fhir-path/src/commonTest/kotlin/dev/ohs/fhir/fhirpath/ParsedExpressionCacheTest.kt):
-    Tests caching of parsed FHIRPath expressions.
-  * [TraceTest.kt](fhir-path/src/commonTest/kotlin/dev/ohs/fhir/fhirpath/TraceTest.kt): Verifies the
-    logging output of the `trace()` function.
+  these verify specific, platform-agnostic behaviors (such as type conversions, FHIR-specific
+  functions, environment variables, expression caching, and `trace()` logging) and run across all
+  targets.
 
 #### Platform coverage and CI
 

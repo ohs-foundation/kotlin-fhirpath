@@ -16,6 +16,7 @@
 
 package dev.ohs.fhir.fhirpath
 
+import dev.ohs.fhir.fhirpath.types.FhirR5TypeResolver
 import io.kotest.core.spec.style.FunSpec
 import kotlinx.serialization.json.Json
 
@@ -94,6 +95,7 @@ class ConformanceR5Test :
         resourcesDir = "${TEST_RESOURCE_DIR}/resources",
         lenientEngine = FhirPathEngine.forR5(),
         strictEngine = FhirPathEngine.forR5 { strictMode = true },
+        fhirPathTypeResolver = FhirR5TypeResolver,
         resourceDecoder = { jsonR5.decodeFromString<dev.ohs.fhir.model.r5.Resource>(it) },
         fhirStringValueExtractor = { (it as? dev.ohs.fhir.model.r5.String)?.value },
         fhirQuantityStringExtractor = {

@@ -18,6 +18,7 @@ package dev.ohs.fhir.fhirpath
 
 import dev.ohs.fhir.model.r4.HumanName
 import dev.ohs.fhir.model.r4.Resource
+import dev.ohs.fhir.model.r4.String as FhirString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -81,17 +82,23 @@ class ParsedExpressionCacheTest {
   fun `cached expression stays correct across bases of different types`() {
     val engine = FhirPathEngine.forR4 { cacheParsedExpressions = true }
 
-    assertEquals(listOf("Jim"), engine.evaluateExpression("given", humanName).toList())
+    assertEquals(
+      listOf(FhirString(value = "Jim")),
+      engine.evaluateExpression("given", humanName).toList(),
+    )
     assertEquals(emptyList(), engine.evaluateExpression("given", patient).toList())
-    assertEquals(listOf("Jim"), engine.evaluateExpression("given", humanName).toList())
+    assertEquals(
+      listOf(FhirString(value = "Jim")),
+      engine.evaluateExpression("given", humanName).toList(),
+    )
 
     assertEquals(
-      listOf("Peter", "James"),
+      listOf(FhirString(value = "Peter"), FhirString(value = "James")),
       engine.evaluateExpression("name.given", patient).toList(),
     )
     assertEquals(emptyList(), engine.evaluateExpression("name.given", humanName).toList())
     assertEquals(
-      listOf("Peter", "James"),
+      listOf(FhirString(value = "Peter"), FhirString(value = "James")),
       engine.evaluateExpression("name.given", patient).toList(),
     )
   }
@@ -105,7 +112,7 @@ class ParsedExpressionCacheTest {
     }
 
     assertEquals(
-      listOf("Peter", "James"),
+      listOf(FhirString(value = "Peter"), FhirString(value = "James")),
       engine.evaluateExpression("name.given", patient).toList(),
     )
   }
@@ -116,7 +123,7 @@ class ParsedExpressionCacheTest {
 
     repeat(3) {
       assertEquals(
-        listOf("Peter", "James"),
+        listOf(FhirString(value = "Peter"), FhirString(value = "James")),
         engine.evaluateExpression("name.given", patient).toList(),
       )
     }
