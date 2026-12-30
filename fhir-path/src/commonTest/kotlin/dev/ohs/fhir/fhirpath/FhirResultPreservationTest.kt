@@ -39,6 +39,43 @@ import kotlin.test.assertIs
 
 private val engineR4 = FhirPathEngine.forR4()
 
+private val lowQuantity =
+  Quantity(
+    value = Decimal(value = FhirDecimal.fromString("80")),
+    comparator = Enumeration(value = QuantityComparator.LessThan),
+    system = Uri(value = "http://unitsofmeasure.org"),
+    code = Code(value = "mm[Hg]"),
+  )
+
+private val highQuantity =
+  Quantity(
+    value = Decimal(value = FhirDecimal.fromString("120")),
+    comparator = Enumeration(value = QuantityComparator.GreaterThan),
+    system = Uri(value = "http://unitsofmeasure.org"),
+    code = Code(value = "mm[Hg]"),
+  )
+
+private val componentObservation =
+  Observation(
+    status = Enumeration(value = ObservationStatus.Final),
+    code = CodeableConcept(),
+    component =
+      listOf(
+        Observation.Component(
+          code = CodeableConcept(),
+          value = Observation.Component.Value.Quantity(highQuantity),
+        ),
+        Observation.Component(
+          code = CodeableConcept(),
+          value = Observation.Component.Value.Quantity(lowQuantity),
+        ),
+      ),
+  )
+
+private val alice = FhirString(id = "a", value = "Alice")
+private val bob = FhirString(id = "b", value = "Bob")
+private val multiGivenPatient = Patient(name = listOf(HumanName(given = listOf(bob, alice))))
+
 /**
  * Verifies that `FhirPathEngine.evaluateExpression` preserves FHIR model types (such as `Quantity`,
  * `Enumeration`, and FHIR primitives with metadata) in its result collection instead of forcibly
@@ -107,6 +144,38 @@ class FhirResultPreservationTest {
     assertEquals("Peter", fhirString.value)
     assertEquals("given-1", fhirString.id)
     assertEquals(listOf(extension), fhirString.extension)
+  }
+
+  @Test
+  fun `min preserves FHIR Quantity`() {
+    assertEquals(
+      listOf<Any>(lowQuantity),
+      engineR4.evaluateExpression("component.value.min()", componentObservation).toList(),
+    )
+  }
+
+  @Test
+  fun `max preserves FHIR Quantity`() {
+    assertEquals(
+      listOf<Any>(highQuantity),
+      engineR4.evaluateExpression("component.value.max()", componentObservation).toList(),
+    )
+  }
+
+  @Test
+  fun `min preserves FHIR primitive`() {
+    assertEquals(
+      listOf<Any>(alice),
+      engineR4.evaluateExpression("name.given.min()", multiGivenPatient).toList(),
+    )
+  }
+
+  @Test
+  fun `max preserves FHIR primitive`() {
+    assertEquals(
+      listOf<Any>(bob),
+      engineR4.evaluateExpression("name.given.max()", multiGivenPatient).toList(),
+    )
   }
 
   @Test
