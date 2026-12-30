@@ -37,7 +37,7 @@ private const val MAX_CACHED_EXPRESSIONS = 1_000
 public class FhirPathEngine
 @InternalFhirPathApi
 public constructor(
-  private val fhirPathTypeResolver: FhirPathTypeResolver,
+  @property:InternalFhirPathApi public val fhirPathTypeResolver: FhirPathTypeResolver,
   private val fhirModelNavigator: FhirModelNavigator,
   public val config: Config = Config(),
 ) {

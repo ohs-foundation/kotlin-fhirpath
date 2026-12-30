@@ -16,7 +16,6 @@
 
 package dev.ohs.fhir.fhirpath
 
-import dev.ohs.fhir.fhirpath.types.FhirR4BTypeResolver
 import io.kotest.core.spec.style.FunSpec
 import kotlinx.serialization.json.Json
 
@@ -70,7 +69,6 @@ class ConformanceR4BTest :
         resourcesDir = "${TEST_RESOURCE_DIR}/resources",
         lenientEngine = FhirPathEngine.forR4B(),
         strictEngine = FhirPathEngine.forR4B { strictMode = true },
-        fhirPathTypeResolver = FhirR4BTypeResolver,
         resourceDecoder = { jsonR4B.decodeFromString<dev.ohs.fhir.model.r4b.Resource>(it) },
         fhirStringValueExtractor = { (it as? dev.ohs.fhir.model.r4b.String)?.value },
         fhirQuantityStringExtractor = {

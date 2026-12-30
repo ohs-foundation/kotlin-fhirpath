@@ -21,7 +21,6 @@ import dev.ohs.fhir.fhirpath.types.FhirPathDateTime
 import dev.ohs.fhir.fhirpath.types.FhirPathDecimal
 import dev.ohs.fhir.fhirpath.types.FhirPathQuantity
 import dev.ohs.fhir.fhirpath.types.FhirPathTime
-import dev.ohs.fhir.fhirpath.types.FhirPathTypeResolver
 import io.kotest.common.ExperimentalKotest
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.core.test.Enabled
@@ -34,7 +33,6 @@ internal class ConformanceSuiteConfig(
   val resourcesDir: String,
   val lenientEngine: FhirPathEngine,
   val strictEngine: FhirPathEngine,
-  val fhirPathTypeResolver: FhirPathTypeResolver,
   val resourceDecoder: (String) -> Any,
   val fhirStringValueExtractor: (Any) -> String?,
   val fhirQuantityStringExtractor: (Any) -> String?,
@@ -101,6 +99,7 @@ internal fun FunSpec.conformanceSuite(config: ConformanceSuiteConfig) {
   }
 }
 
+@OptIn(InternalFhirPathApi::class)
 private fun assertOutputsEqual(
   config: ConformanceSuiteConfig,
   expected: List<Output>,
@@ -108,7 +107,11 @@ private fun assertOutputsEqual(
 ) {
   assertEquals(expected.size, actual.size)
   expected.zip(actual).forEach { (output, value) ->
-    assertOutputEquals(config, output, config.fhirPathTypeResolver.toFhirPathType(value))
+    assertOutputEquals(
+      config,
+      output,
+      config.lenientEngine.fhirPathTypeResolver.toFhirPathType(value),
+    )
   }
 }
 
