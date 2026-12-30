@@ -57,12 +57,17 @@ internal data class CanonicalUnit(val exponents: Map<String, Int>, val scalar: B
     )
   }
 
+  /**
+   * Raises this unit to an integer [exponent]. Negative exponents invert the unit (e.g. `/s2` is
+   * `s.pow(-2)`); unlike `BigDecimal.pow(Int)`, `BigDecimal.pow(Int, MathContext)` supports them.
+   */
   fun pow(exponent: Int): CanonicalUnit =
     CanonicalUnit(
       exponents = exponents.mapValues { (_, power) -> power * exponent }.filterValues { it != 0 },
       scalar = scalar.pow(exponent, MATH_CONTEXT),
     )
 
+  /** Applies a metric prefix (e.g. `k` is `10^3`) exactly, by shifting the decimal point. */
   fun scaleByPowerOfTen(powerOfTen: Int): CanonicalUnit =
     copy(scalar = scalar.scaleByPowerOfTen(powerOfTen))
 
@@ -98,8 +103,9 @@ internal data class CanonicalUnit(val exponents: Map<String, Int>, val scalar: B
  */
 internal class UcumUnitCanonicalizer(root: Root) {
   private val unitMap = root.units.associateBy { it.Code }
-  // Ordered longest-first so multi-character codes and prefixes match greedily (e.g. "da" before
-  // "d").
+  // Ordered longest-first so codes and prefixes match greedily (e.g. `mo_g` before `mo`, `da`
+  // before
+  // `d`).
   private val sortedUnitCodes =
     (root.baseUnits.map { it.Code } + unitMap.keys).sortedByDescending { it.length }
   private val sortedMetricUnitCodes =

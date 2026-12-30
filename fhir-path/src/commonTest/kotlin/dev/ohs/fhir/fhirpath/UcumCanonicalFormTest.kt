@@ -103,7 +103,10 @@ class UcumCanonicalFormTest {
   fun percentAndMoleScalarsAreCorrect() {
     assertEquals(listOf(true), evaluate("50 '%' = 0.5 '1'"))
     assertEquals(
-      FhirPathQuantity(value = FhirPathDecimal.fromDouble(6.02214076e23), unit = "'1'"),
+      FhirPathQuantity(
+        value = FhirPathDecimal.fromString("602214076000000000000000"),
+        unit = "'1'",
+      ),
       quantity(1, "'mol'").toEqualCanonicalized(),
     )
   }
@@ -136,7 +139,11 @@ class UcumCanonicalFormTest {
     assertEquals(listOf(false), evaluate("(1 '[iU]').comparable(1 'bit')"))
     assertEquals(listOf(false), evaluate("(1 '[iU]').comparable(1 '[CFU]')"))
     assertEquals(quantity(1, "'[arb'U]'"), quantity(1, "'[arb'U]'").toEqualCanonicalized())
-    // Quoted arcminute ("'''") and arcsecond ("''''") preserve inner quotes when unquoting.
+  }
+
+  @Test
+  fun onlyOuterQuotesAreRemovedFromUnitCodes() {
+    // Arcminute (`'`) and arcsecond (`''`) are themselves made of apostrophes.
     assertEquals("'rad'", quantity(1, "'''").toEqualCanonicalized().unit)
     assertEquals("'rad'", quantity(1, "''''").toEqualCanonicalized().unit)
   }

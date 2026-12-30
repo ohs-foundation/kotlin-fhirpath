@@ -137,6 +137,21 @@ private fun FileSpec.Builder.addUnitEnum(packageName: String, root: Root): FileS
     addType(
       TypeSpec.enumBuilder(unitClassName)
         .addModifiers(KModifier.INTERNAL)
+        .addKdoc(
+          """
+          |A UCUM unit from `ucum-essence.xml`, pre-reduced to its canonical form.
+          |
+          |- [code]: the case-sensitive UCUM code (e.g. `N`).
+          |- [base]: the canonical unit string: irreducible unit codes with integer exponents, sorted
+          |  alphabetically and joined by `.` (e.g. `g.m.s-2`), or `1` if dimensionless.
+          |- [scalar]: the factor converting a value in this unit to [base] (`1 N = 1000 g.m.s-2`).
+          |- [isMetric]: whether metric prefixes may be applied (e.g. `kN`).
+          |
+          |Non-linear special units (e.g. `Cel`, `[degF]`) and root arbitrary units (e.g. `[iU]`)
+          |cannot be reduced, so they use their own code as [base] with a [scalar] of `1`.
+          |"""
+            .trimMargin()
+        )
         .primaryConstructor(
           FunSpec.constructorBuilder()
             .addParameter("code", String::class)

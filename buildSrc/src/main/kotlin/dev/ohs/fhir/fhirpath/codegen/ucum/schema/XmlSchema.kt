@@ -75,12 +75,17 @@ data class Unit(
   @XmlElement(true) val property: String,
   val value: UnitValue,
 ) {
+  // The UCUM flag attributes below are either "yes", "no", or absent (meaning "no").
+
+  /** Whether metric prefixes may be applied to this unit (e.g. `kPa`, but not `k[lb_av]`). */
   val isMetricUnit: Boolean
     get() = isMetric == "yes"
 
+  /** Whether this unit is defined by a non-linear function (e.g. `Cel`, `[degF]`, `[pH]`). */
   val isSpecialUnit: Boolean
     get() = isSpecial == "yes"
 
+  /** Whether this unit is arbitrary, i.e. not convertible to other units (e.g. `[iU]`). */
   val isArbitraryUnit: Boolean
     get() = isArbitrary == "yes"
 }
