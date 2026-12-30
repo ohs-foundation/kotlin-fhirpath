@@ -98,11 +98,6 @@ private val comparableTypes =
     String::class,
   )
 
-/**
- * Finds the minimum or maximum item in the collection while preserving the original item
- * representation (e.g., `FHIR.Quantity` or `FHIR.string`); conversion to FHIRPath system types is
- * only used for type validation and comparison.
- */
 private fun Collection<Any>.findMinOrMax(
   fhirPathTypeResolver: FhirPathTypeResolver,
   functionName: String,
