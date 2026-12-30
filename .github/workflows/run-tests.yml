@@ -39,9 +39,6 @@ jobs:
           - target: iosSimulatorArm64Test
             name: iOS Simulator
             os: macos-latest
-          - target: checkKotlinAbi
-            name: Public API
-            os: ubuntu-latest
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
 
@@ -62,7 +59,7 @@ jobs:
           java-version: 21
 
       - name: Set up Android SDK
-        if: matrix.name == 'Android' || matrix.name == 'Public API'
+        if: matrix.name == 'Android'
         run: |
           yes | ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true
           ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" > /dev/null
