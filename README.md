@@ -408,7 +408,7 @@ FHIRPath system value:
 
 ```
 name.given                 // returns FHIR.string (e.g., dev.ohs.fhir.model.r4.String)
-name.given.substring(0)    // returns System.String (kotlin.String)
+name.given.first().substring(0) // returns System.String (kotlin.String)
 Observation.value          // returns FHIR.Quantity (preserves system, code, unit, comparator)
 Observation.value + 1 'g'  // returns System.Quantity (FhirPathQuantity)
 ```
