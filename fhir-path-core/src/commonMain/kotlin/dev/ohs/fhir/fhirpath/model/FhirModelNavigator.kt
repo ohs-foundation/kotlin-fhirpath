@@ -56,13 +56,15 @@ public abstract class FhirModelNavigator {
     return element?.let { unwrapProperty(element) }
   }
 
-  public abstract fun getAllChildren(obj: Any): Collection<Any>
+  public fun getAllChildren(obj: Any): Collection<Any> = getChildren(obj).map { unwrapProperty(it) }
 
   public abstract fun canHaveChildren(obj: Any): Boolean
 
   protected abstract fun hasProperty(obj: Any, propertyName: String): Boolean
 
   protected abstract fun getProperty(obj: Any, propertyName: String): Any?
+
+  protected abstract fun getChildren(obj: Any): Collection<Any>
 
   protected abstract fun unwrapProperty(any: Any): Any
 }
