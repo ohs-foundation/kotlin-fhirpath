@@ -20,7 +20,7 @@ import kotlin.time.ExperimentalTime
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 
-public data class FhirPathDate(
+public class FhirPathDate(
   public val year: Int,
   public val month: Int? = null,
   public val day: Int? = null,
@@ -78,6 +78,19 @@ public data class FhirPathDate(
     day?.compareTo(other.day!!)?.let { if (it != 0) return it }
 
     return 0
+  }
+
+  override fun equals(other: Any?): Boolean {
+    if (this === other) return true
+    if (other !is FhirPathDate) return false
+    return year == other.year && month == other.month && day == other.day
+  }
+
+  override fun hashCode(): Int {
+    var result = year
+    result = 31 * result + (month ?: 0)
+    result = 31 * result + (day ?: 0)
+    return result
   }
 
   override fun toString(): String {

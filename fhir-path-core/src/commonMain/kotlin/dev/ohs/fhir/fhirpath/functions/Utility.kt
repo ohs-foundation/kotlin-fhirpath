@@ -18,12 +18,10 @@ package dev.ohs.fhir.fhirpath.functions
 
 import com.ionspin.kotlin.bignum.decimal.BigDecimal
 import com.ionspin.kotlin.bignum.decimal.RoundingMode
-import com.ionspin.kotlin.bignum.decimal.toBigDecimal
 import com.ionspin.kotlin.bignum.integer.BigInteger
 import dev.ohs.fhir.fhirpath.coerceToType
 import dev.ohs.fhir.fhirpath.createSecondBigDecimal
 import dev.ohs.fhir.fhirpath.decimalPlaces
-import dev.ohs.fhir.fhirpath.toBigDecimalPreservingScale
 import dev.ohs.fhir.fhirpath.toFhirPathType
 import dev.ohs.fhir.fhirpath.toPlainStringWithMinDecimalPlaces
 import dev.ohs.fhir.fhirpath.types.FhirPathDate
@@ -57,7 +55,10 @@ internal fun now(now: Instant): Collection<FhirPathDateTime> {
       day = localDateTime.day,
       hour = localDateTime.hour,
       minute = localDateTime.minute,
-      second = createSecondBigDecimal(localDateTime.second, localDateTime.nanosecond),
+      second =
+        FhirPathDecimal.fromBigDecimal(
+          createSecondBigDecimal(localDateTime.second, localDateTime.nanosecond)
+        ),
       utcOffset = utcOffset,
     )
   )
@@ -72,7 +73,10 @@ internal fun timeOfDay(now: Instant): Collection<Any> {
     FhirPathTime(
       hour = localDateTime.hour,
       minute = localDateTime.minute,
-      second = createSecondBigDecimal(localDateTime.second, localDateTime.nanosecond),
+      second =
+        FhirPathDecimal.fromBigDecimal(
+          createSecondBigDecimal(localDateTime.second, localDateTime.nanosecond)
+        ),
     )
   )
 }
@@ -145,7 +149,7 @@ internal fun Collection<Any>.lowBoundary(
               if (targetPrecision >= FhirPathDateTime.Precision.MINUTE) value.minute ?: 0 else null,
             second =
               if (targetPrecision >= FhirPathDateTime.Precision.SECOND) {
-                value.second?.let { truncateSecond(it, targetScale) } ?: 0.toBigDecimal()
+                value.second?.let { truncateSecond(it, targetScale) } ?: FhirPathDecimal.ZERO
               } else null,
             utcOffset = value.utcOffset,
           )
@@ -163,7 +167,7 @@ internal fun Collection<Any>.lowBoundary(
             if (targetPrecision >= FhirPathTime.Precision.MINUTE) value.minute ?: 0 else null,
           second =
             if (targetPrecision >= FhirPathTime.Precision.SECOND) {
-              value.second?.let { truncateSecond(it, targetScale) } ?: 0.toBigDecimal()
+              value.second?.let { truncateSecond(it, targetScale) } ?: FhirPathDecimal.ZERO
             } else null,
         )
       )
@@ -352,8 +356,8 @@ internal fun Collection<Any>.minuteOf(fhirPathTypeResolver: FhirPathTypeResolver
 internal fun Collection<Any>.secondOf(fhirPathTypeResolver: FhirPathTypeResolver) =
   extractComponent("secondOf", fhirPathTypeResolver) {
     when (it) {
-      is FhirPathDateTime -> it.second?.toBigInteger()?.intValue()
-      is FhirPathTime -> it.second?.toBigInteger()?.intValue()
+      is FhirPathDateTime -> it.second?.bigDecimal?.toBigInteger()?.intValue()
+      is FhirPathTime -> it.second?.bigDecimal?.toBigInteger()?.intValue()
       else -> null
     }
   }
@@ -367,7 +371,9 @@ internal fun Collection<Any>.millisecondOf(fhirPathTypeResolver: FhirPathTypeRes
         else -> null
       }
       ?.takeIf { it.decimalPlaces > 0 }
-      ?.let { sec -> (sec * BigDecimal.fromInt(1000)).toBigInteger().intValue() % 1000 }
+      ?.let { sec ->
+        (sec.bigDecimal * BigDecimal.fromInt(1000)).toBigInteger().intValue() % 1000
+      }
   }
 
 /** See [specification](https://hl7.org/fhirpath/STU3/en/#timezoneoffsetof-decimal). */
@@ -552,12 +558,13 @@ private inline fun <reified T : Any> Collection<Any>.extractComponent(
  * - Truncating `45.123456` to scale `3` (milliseconds) returns `45.123`.
  * - Truncating `45.1` to scale `3` (milliseconds) returns `45.100`.
  */
-private fun truncateSecond(second: BigDecimal, targetScale: Int): BigDecimal {
+private fun truncateSecond(second: FhirPathDecimal, targetScale: Int): FhirPathDecimal {
   val truncated =
-    second.roundToDigitPositionAfterDecimalPoint(targetScale.toLong(), RoundingMode.TOWARDS_ZERO)
-  return truncated
-    .toPlainStringWithMinDecimalPlaces(targetScale.toLong())
-    .toBigDecimalPreservingScale()
+    second.bigDecimal.roundToDigitPositionAfterDecimalPoint(
+      targetScale.toLong(),
+      RoundingMode.TOWARDS_ZERO,
+    )
+  return FhirPathDecimal.fromString(truncated.toPlainStringWithMinDecimalPlaces(targetScale.toLong()))
 }
 
 /**
@@ -569,7 +576,7 @@ private fun truncateSecond(second: BigDecimal, targetScale: Int): BigDecimal {
  * - For scale `1` (tenths of a second), returns `59.9`.
  * - For scale `3` (milliseconds), returns `59.999`.
  */
-private fun maxSecondAtScale(targetScale: Int): BigDecimal {
+private fun maxSecondAtScale(targetScale: Int): FhirPathDecimal {
   val defaultSecStr = if (targetScale == 0) "59" else "59." + "9".repeat(targetScale)
-  return defaultSecStr.toBigDecimalPreservingScale()
+  return FhirPathDecimal.fromString(defaultSecStr)
 }

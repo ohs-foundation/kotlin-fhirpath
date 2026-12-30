@@ -23,6 +23,7 @@ import kotlin.test.assertEquals
 
 private val fhirPathEngine = FhirPathEngine.forR4()
 
+@OptIn(InternalFhirPathApi::class)
 class UcumCanonicalFormTest {
   private fun quantity(value: Int, unit: String) =
     FhirPathQuantity(value = FhirPathDecimal.fromInt(value), unit = unit)

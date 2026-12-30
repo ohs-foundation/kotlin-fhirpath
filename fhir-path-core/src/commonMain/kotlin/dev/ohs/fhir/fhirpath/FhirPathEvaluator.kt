@@ -63,7 +63,21 @@ import kotlin.time.Instant
  * @param initialContext The starting dev.ohs.fhir.fhirpath.codegen.collection of FHIR resources for
  *   the expression.
  */
-public data class TraceEntry(public val value: Any, public val path: String)
+public class TraceEntry(public val value: Any, public val path: String) {
+  override fun equals(other: Any?): Boolean {
+    if (this === other) return true
+    if (other !is TraceEntry) return false
+    return value == other.value && path == other.path
+  }
+
+  override fun hashCode(): Int {
+    var result = value.hashCode()
+    result = 31 * result + path.hashCode()
+    return result
+  }
+
+  override fun toString(): String = "TraceEntry(value=$value, path=$path)"
+}
 
 internal class FhirPathEvaluator(
   val fhirPathTypeResolver: FhirPathTypeResolver,

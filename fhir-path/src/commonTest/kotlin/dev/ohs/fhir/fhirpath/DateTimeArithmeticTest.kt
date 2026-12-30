@@ -18,7 +18,6 @@ package dev.ohs.fhir.fhirpath
 
 import dev.ohs.fhir.fhirpath.types.FhirPathDate
 import dev.ohs.fhir.fhirpath.types.FhirPathDateTime
-import dev.ohs.fhir.fhirpath.types.FhirPathDecimal
 import dev.ohs.fhir.fhirpath.types.FhirPathTime
 import dev.ohs.fhir.model.r4.Patient
 import kotlin.test.Test
@@ -285,7 +284,7 @@ class DateTimeArithmeticTest {
     if (minute != null) append(":").append(minute.toString().padStart(2, '0'))
     val sec = second
     if (sec != null) {
-      val secondLiteral = FhirPathDecimal.fromBigDecimal(sec).toString()
+      val secondLiteral = sec.toString()
       val integerPartLength =
         if (secondLiteral.contains('.')) secondLiteral.substringBefore('.').length
         else secondLiteral.length
@@ -301,7 +300,7 @@ class DateTimeArithmeticTest {
     if (minute != null) append(":").append(minute.toString().padStart(2, '0'))
     val sec = second
     if (sec != null) {
-      val secondLiteral = FhirPathDecimal.fromBigDecimal(sec).toString()
+      val secondLiteral = sec.toString()
       val integerPartLength =
         if (secondLiteral.contains('.')) secondLiteral.substringBefore('.').length
         else secondLiteral.length

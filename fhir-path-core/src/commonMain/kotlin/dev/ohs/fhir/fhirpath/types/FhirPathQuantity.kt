@@ -23,10 +23,24 @@ import dev.ohs.fhir.fhirpath.parseUcumUnit
 import dev.ohs.fhir.fhirpath.times
 import dev.ohs.fhir.fhirpath.toEqualCanonicalized
 
-public data class FhirPathQuantity(
+public class FhirPathQuantity(
   public val value: FhirPathDecimal? = null,
   public val unit: String? = null,
-)
+) {
+  override fun equals(other: Any?): Boolean {
+    if (this === other) return true
+    if (other !is FhirPathQuantity) return false
+    return value == other.value && unit == other.unit
+  }
+
+  override fun hashCode(): Int {
+    var result = value?.hashCode() ?: 0
+    result = 31 * result + (unit?.hashCode() ?: 0)
+    return result
+  }
+
+  override fun toString(): String = "FhirPathQuantity(value=$value, unit=$unit)"
+}
 
 /** Returns a new [FhirPathQuantity] that is the absolute value of this quantity. */
 internal fun FhirPathQuantity.abs(): FhirPathQuantity =

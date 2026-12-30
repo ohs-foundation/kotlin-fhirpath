@@ -42,15 +42,47 @@ public sealed interface TypeInfo {
 }
 
 /** [TypeInfo] for primitive types. */
-public data class SimpleTypeInfo(
+public class SimpleTypeInfo(
   override val namespace: String,
   override val name: String,
   override val baseType: String = "System.Any",
-) : TypeInfo
+) : TypeInfo {
+  override fun equals(other: Any?): Boolean {
+    if (this === other) return true
+    if (other !is SimpleTypeInfo) return false
+    return namespace == other.namespace && name == other.name && baseType == other.baseType
+  }
+
+  override fun hashCode(): Int {
+    var result = namespace.hashCode()
+    result = 31 * result + name.hashCode()
+    result = 31 * result + baseType.hashCode()
+    return result
+  }
+
+  override fun toString(): String =
+    "SimpleTypeInfo(namespace=$namespace, name=$name, baseType=$baseType)"
+}
 
 /** [TypeInfo] for complex types and resources. */
-public data class ClassInfo(
+public class ClassInfo(
   override val namespace: String,
   override val name: String,
   override val baseType: String = "FHIR.Element",
-) : TypeInfo
+) : TypeInfo {
+  override fun equals(other: Any?): Boolean {
+    if (this === other) return true
+    if (other !is ClassInfo) return false
+    return namespace == other.namespace && name == other.name && baseType == other.baseType
+  }
+
+  override fun hashCode(): Int {
+    var result = namespace.hashCode()
+    result = 31 * result + name.hashCode()
+    result = 31 * result + baseType.hashCode()
+    return result
+  }
+
+  override fun toString(): String =
+    "ClassInfo(namespace=$namespace, name=$name, baseType=$baseType)"
+}

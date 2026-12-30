@@ -16,7 +16,6 @@
 
 package dev.ohs.fhir.fhirpath
 
-import com.ionspin.kotlin.bignum.decimal.toBigDecimal
 import dev.ohs.fhir.fhirpath.types.FhirPathDate
 import dev.ohs.fhir.fhirpath.types.FhirPathDecimal
 import dev.ohs.fhir.fhirpath.types.FhirPathTime
@@ -344,14 +343,14 @@ class DateTimeComponentTest :
 
     test("timeOf() returns identity when called on Time") {
       assertEquals(
-        listOf(FhirPathTime(14, 30, 45.toBigDecimal())),
+        listOf(FhirPathTime(14, 30, FhirPathDecimal.fromInt(45))),
         engine.evaluateExpression("@T14:30:45.timeOf()", null),
       )
     }
 
     test("timeOf() extracts Time from DateTime") {
       assertEquals(
-        listOf(FhirPathTime(12, 30, 45.toBigDecimal())),
+        listOf(FhirPathTime(12, 30, FhirPathDecimal.fromInt(45))),
         engine.evaluateExpression("@2023-05-15T12:30:45Z.timeOf()", null),
       )
     }

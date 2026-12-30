@@ -22,6 +22,7 @@ import com.ionspin.kotlin.bignum.integer.BigInteger
 import dev.ohs.fhir.fhirpath.createSecondBigDecimal
 import dev.ohs.fhir.fhirpath.types.FhirPathDate
 import dev.ohs.fhir.fhirpath.types.FhirPathDateTime
+import dev.ohs.fhir.fhirpath.types.FhirPathDecimal
 import dev.ohs.fhir.fhirpath.types.FhirPathQuantity
 import dev.ohs.fhir.fhirpath.types.FhirPathTime
 import kotlin.time.ExperimentalTime
@@ -80,7 +81,7 @@ internal operator fun FhirPathDate.plus(duration: FhirPathQuantity): FhirPathDat
 
 /** See [specification](https://hl7.org/fhirpath/STU3/en/#datetime-arithmetic). */
 internal operator fun FhirPathDate.minus(duration: FhirPathQuantity): FhirPathDate =
-  this + duration.copy(value = -duration.value!!)
+  this + FhirPathQuantity(value = -duration.value!!, unit = duration.unit)
 
 /** See [specification](https://hl7.org/fhirpath/STU3/en/#datetime-arithmetic). */
 @OptIn(ExperimentalTime::class)
@@ -110,7 +111,7 @@ internal operator fun FhirPathDateTime.plus(duration: FhirPathQuantity): FhirPat
     FhirPathDateTime.Precision.HOUR,
     FhirPathDateTime.Precision.MINUTE,
     FhirPathDateTime.Precision.SECOND -> {
-      val (wholeSecond, nanosecond) = second?.toSecondAndNanosecond() ?: (0 to 0)
+      val (wholeSecond, nanosecond) = second?.bigDecimal?.toSecondAndNanosecond() ?: (0 to 0)
       val initialDateTime =
         LocalDateTime(year, month!!, day!!, hour ?: 0, minute ?: 0, wholeSecond, nanosecond)
       val resultDateTime =
@@ -127,7 +128,9 @@ internal operator fun FhirPathDateTime.plus(duration: FhirPathQuantity): FhirPat
         minute = resultDateTime.minute.takeIf { precision >= FhirPathDateTime.Precision.MINUTE },
         second =
           if (precision == FhirPathDateTime.Precision.SECOND) {
-            createSecondBigDecimal(resultDateTime.second, resultDateTime.nanosecond)
+            FhirPathDecimal.fromBigDecimal(
+              createSecondBigDecimal(resultDateTime.second, resultDateTime.nanosecond)
+            )
           } else null,
         utcOffset = utcOffset,
       )
@@ -137,7 +140,7 @@ internal operator fun FhirPathDateTime.plus(duration: FhirPathQuantity): FhirPat
 
 /** See [specification](https://hl7.org/fhirpath/STU3/en/#datetime-arithmetic). */
 internal operator fun FhirPathDateTime.minus(duration: FhirPathQuantity): FhirPathDateTime =
-  this + duration.copy(value = -duration.value!!)
+  this + FhirPathQuantity(value = -duration.value!!, unit = duration.unit)
 
 /**
  * Adds a time-based duration ([TIME_ARITHMETIC_UNITS]) to a [FhirPathTime], wrapping around the
@@ -167,7 +170,7 @@ internal operator fun FhirPathTime.plus(duration: FhirPathQuantity): FhirPathTim
 
     FhirPathTime.Precision.SECOND -> {
       val totalNanoseconds =
-        second!!.toSecondAndNanosecond().let { (wholeSecond, nanosecond) ->
+        second!!.bigDecimal.toSecondAndNanosecond().let { (wholeSecond, nanosecond) ->
           LocalTime(hour, minute!!, wholeSecond, nanosecond).toNanosecondOfDay()
         }
       val nanosecondsToAdd =
@@ -183,7 +186,7 @@ internal operator fun FhirPathTime.plus(duration: FhirPathQuantity): FhirPathTim
 
 /** See [specification](https://hl7.org/fhirpath/STU3/en/#datetime-arithmetic). */
 internal operator fun FhirPathTime.minus(duration: FhirPathQuantity): FhirPathTime =
-  this + duration.copy(value = -duration.value!!)
+  this + FhirPathQuantity(value = -duration.value!!, unit = duration.unit)
 
 private fun addDurationToLocalDate(
   year: Int,
@@ -352,7 +355,7 @@ private class DurationInfo(
   companion object {
     fun from(duration: FhirPathQuantity, allowedUnits: Set<String>): DurationInfo {
       val rawValue =
-        checkNotNull(duration.value) { "Duration quantity must have a value" }.asBigDecimal()
+        checkNotNull(duration.value) { "Duration quantity must have a value" }.bigDecimal
       val unquotedUnit = duration.unit?.removeSurrounding("'")?.removeSurrounding("\"") ?: ""
       check(unquotedUnit in allowedUnits) {
         "Unsupported or invalid unit '${duration.unit}' for date/time arithmetic"
