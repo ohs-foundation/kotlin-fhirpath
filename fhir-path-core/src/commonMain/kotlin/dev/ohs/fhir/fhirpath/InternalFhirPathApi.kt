@@ -17,9 +17,13 @@
 package dev.ohs.fhir.fhirpath
 
 /**
- * Marks declarations that `fhir-path-core` shares with the `fhir-path-r4`, `fhir-path-r4b` and
- * `fhir-path-r5` modules. They are not part of the public API and can change or disappear in any
- * release.
+ * Marks internal API shared between `fhir-path-core` and `fhir-path-r4`, `fhir-path-r4b`, and
+ * `fhir-path-r5`.
+ *
+ * Because Kotlin's `internal` visibility does not cross Gradle module boundaries, cross-module
+ * internal API must be `public`. Requiring opt-in prevents accidental external use while sibling
+ * modules opt in via Gradle. Annotated API is excluded from ABI validation and may change or be
+ * removed in any release without notice.
  */
 @RequiresOptIn(
   message = "Internal kotlin-fhirpath API. It can change in any release without notice.",

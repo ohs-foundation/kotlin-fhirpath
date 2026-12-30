@@ -472,16 +472,6 @@ This project distinguishes between two types of tests:
   * [TraceTest.kt](fhir-path/src/commonTest/kotlin/dev/ohs/fhir/fhirpath/TraceTest.kt): Verifies the
     logging output of the `trace()` function.
 
-#### Public API
-
-Every published module uses Kotlin's explicit API mode, so a new declaration is public only when it
-says `public`. Declarations that `fhir-path-core` shares with the R4, R4B and R5 modules are marked
-`@InternalFhirPathApi` and are not part of the public API.
-
-Each module's public API is recorded in its `api/` folder. `./gradlew checkKotlinAbi`, which
-`./gradlew check` and CI also run, fails when the public API changes and the record does not. After
-an intended change, run `./gradlew updateKotlinAbi` and commit the updated files.
-
 #### Platform coverage and CI
 
 The [CI pipeline](.github/workflows/run-tests.yml) runs tests across six platform targets on every
@@ -500,6 +490,32 @@ with `:fhir-path:` (e.g., `./gradlew :fhir-path:jvmTest`).
 > [!NOTE]
 > Only the debug Android build variant is tested because debug and release produce identical Kotlin
 > library output.
+
+### Public API
+
+All published modules use Kotlin's
+[explicit API mode](https://kotlinlang.org/docs/whatsnew14.html#explicit-api-mode-for-library-authors)
+and track their public binary API in each module's `api/` directory.
+
+Visibility rules:
+
+* **Public API:** Use `public` with explicit return types.
+* **Internal API shared between modules (`fhir-path-core` and `r4`/`r4b`/`r5`):** Use `public` with
+  `@InternalFhirPathApi`. External callers cannot use it without opting in, and it is excluded from
+  `api/` tracking.
+* **Module-internal API:** Use `internal` or `private`.
+
+To verify your changes against the tracked API files (also run by `./gradlew check` and CI):
+
+```shell
+./gradlew checkKotlinAbi
+```
+
+When making an intentional public API change, regenerate the `api/` files and commit the diff:
+
+```shell
+./gradlew updateKotlinAbi
+```
 
 ### Publishing
 
