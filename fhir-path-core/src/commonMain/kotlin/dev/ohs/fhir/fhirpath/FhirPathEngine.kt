@@ -65,12 +65,19 @@ public constructor(
    * @param variables Environment variables accessible via `%name` syntax in the expression. A
    *   [Collection] value is exposed as a FHIRPath collection (with `null` items omitted), `null`
    *   evaluates to an empty collection, and any other value evaluates to a single-item collection.
+   * @param resource The value of `%resource`: the resource containing [base]. Defaults to [base].
+   *   Set it when [base] is an element within a resource, e.g. a `QuestionnaireResponse.item`
+   *   within its `QuestionnaireResponse`.
+   * @param rootResource The value of `%rootResource`: the container resource of [resource] when it
+   *   is a contained resource. Defaults to [resource].
    * @return A collection of elements as the result of the evaluation.
    */
   public fun evaluateExpression(
     expression: String,
     base: Any?,
     variables: Map<String, Any?> = emptyMap(),
+    resource: Any? = base,
+    rootResource: Any? = resource,
   ): Collection<Any> {
     val parsedExpression =
       if (config.cacheParsedExpressions) {
@@ -91,6 +98,8 @@ public constructor(
         strictMode = config.strictMode,
         terminologyService = config.terminologyService,
         context = base,
+        resource = resource,
+        rootResource = rootResource,
         variables = variables,
       )
 

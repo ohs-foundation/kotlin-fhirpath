@@ -220,6 +220,50 @@ class EnvironmentVariablesTest {
     assertEquals(listOf("p1"), result.toList())
   }
 
+  @Test
+  fun `resource returns supplied resource when base is an element`() {
+    val patient = Patient(id = "p1", name = listOf(HumanName(family = FhirString(value = "Smith"))))
+    val result =
+      fhirPathEngine.evaluateExpression(
+        expression = "%resource.id",
+        base = patient.name.single(),
+        resource = patient,
+      )
+    assertEquals(listOf("p1"), result.toList())
+  }
+
+  @Test
+  fun `resource does not change context`() {
+    val patient = Patient(id = "p1", name = listOf(HumanName(family = FhirString(value = "Smith"))))
+    val result =
+      fhirPathEngine.evaluateExpression(
+        expression = "%context.family",
+        base = patient.name.single(),
+        resource = patient,
+      )
+    assertEquals(listOf("Smith"), result.map { (it as FhirString).value })
+  }
+
+  @Test
+  fun `resource returns supplied resource within nested lambda scopes`() {
+    val patient = Patient(id = "p1", name = listOf(HumanName(family = FhirString(value = "Smith"))))
+    val result =
+      fhirPathEngine.evaluateExpression(
+        expression = "where(family = 'Smith').select(%resource.id)",
+        base = patient.name.single(),
+        resource = patient,
+      )
+    assertEquals(listOf("p1"), result.toList())
+  }
+
+  @Test
+  fun `resource returns empty collection when supplied resource is null`() {
+    val patient = Patient(id = "p1")
+    val result =
+      fhirPathEngine.evaluateExpression(expression = "%resource", base = patient, resource = null)
+    assertEquals(emptyList<Any>(), result.toList())
+  }
+
   // %rootResource
 
   @Test
@@ -244,6 +288,31 @@ class EnvironmentVariablesTest {
         base = patient,
       )
     assertEquals(listOf("p1"), result.toList())
+  }
+
+  @Test
+  fun `rootResource defaults to supplied resource`() {
+    val patient = Patient(id = "p1", name = listOf(HumanName(family = FhirString(value = "Smith"))))
+    val result =
+      fhirPathEngine.evaluateExpression(
+        expression = "%rootResource.id",
+        base = patient.name.single(),
+        resource = patient,
+      )
+    assertEquals(listOf("p1"), result.toList())
+  }
+
+  @Test
+  fun `rootResource returns supplied root resource`() {
+    val contained = Patient(id = "contained")
+    val container = Patient(id = "container", contained = listOf(contained))
+    val result =
+      fhirPathEngine.evaluateExpression(
+        expression = "%resource.id | %rootResource.id",
+        base = contained,
+        rootResource = container,
+      )
+    assertEquals(listOf("contained", "container"), result.toList())
   }
 
   // %sct

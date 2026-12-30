@@ -71,9 +71,10 @@ internal class FhirPathEvaluator(
   val strictMode: Boolean = false,
   val terminologyService: TerminologyService? = null,
   val context: Any? = null,
+  private val resource: Any? = context,
+  private val rootResource: Any? = resource,
   variables: Map<String, Any?> = emptyMap(),
 ) : fhirpathBaseVisitor<Collection<Any>>() {
-  private val resource: Any? = context
   private val contextStack = ArrayDeque<Collection<Any>>()
   private val thisStack = ArrayDeque<Any?>()
   private val indexStack = ArrayDeque<Int>()
@@ -347,7 +348,7 @@ internal class FhirPathEvaluator(
     return when {
       name == "context" -> context?.let { listOf(it) } ?: emptyList()
       name == "resource" -> resource?.let { listOf(it) } ?: emptyList()
-      name == "rootResource" -> resource?.let { listOf(it) } ?: emptyList()
+      name == "rootResource" -> rootResource?.let { listOf(it) } ?: emptyList()
       name == "sct" -> listOf("http://snomed.info/sct")
       name == "loinc" -> listOf("http://loinc.org")
       name == "ucum" -> listOf("http://unitsofmeasure.org")
