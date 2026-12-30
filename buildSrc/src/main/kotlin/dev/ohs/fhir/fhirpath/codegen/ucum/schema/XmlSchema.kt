@@ -81,8 +81,8 @@ data class Unit(
   val isSpecialUnit: Boolean
     get() = isSpecial == "yes"
 
-  val isRootArbitraryUnit: Boolean
-    get() = isArbitrary == "yes" && value.Unit == "1"
+  val isArbitraryUnit: Boolean
+    get() = isArbitrary == "yes"
 }
 
 @Serializable

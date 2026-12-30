@@ -61,34 +61,50 @@ public fun FhirPathQuantity.toEqualCanonicalized(): FhirPathQuantity =
 public fun FhirPathQuantity.toEquivalentCanonicalized(): FhirPathQuantity =
   toEquivalentUcumDefiniteDuration().toCanonicalizedUcumUnit()
 
-/** Returns true if the given unit string is a valid UCUM unit (base, derived, or prefixed). */
-internal fun isValidUcumUnit(unit: String): Boolean {
-  val code = unit.removeSurrounding("'")
-  return isKnownUnit(code) || splitMetricPrefix(code) != null
-}
+/**
+ * Returns true if [unit] is a valid simple (non-compound) UCUM unit: an exact base or derived unit,
+ * or a metric prefix followed by a metric base or derived unit.
+ */
+internal fun isValidUcumUnit(unit: String): Boolean =
+  resolveSimpleUcumUnit(unit.removeSurrounding("'")) != null
 
-private fun isKnownUnit(code: String): Boolean =
-  BaseUnit.fromString(code) != null || Unit.fromString(code) != null
-
-private fun isMetricUnit(code: String): Boolean =
-  BaseUnit.fromString(code) != null || Unit.fromString(code)?.isMetric == true
+/** Canonical [base] unit code and multiplicative [scalar] for a resolved simple UCUM unit. */
+private data class ResolvedUcumUnit(val base: String, val scalar: FhirPathDecimal)
 
 /**
- * Splits a metric UCUM prefix from [code] if [code] is not itself a known unit and the remaining
- * suffix is a metric unit (base unit or derived unit with `isMetric == true`).
+ * Resolves a single (non-compound) UCUM unit code — either an exact base/derived unit, or a metric
+ * prefix (matched longest-first, e.g. `da` before `d`) followed by a metric base/derived unit.
  *
- * Checks exact unit matches before prefix stripping so units like `Pa` (pascal) and `cd` (candela)
- * are not misparsed as prefixed units (`P`+`a`, `c`+`d`).
+ * Exact unit codes are matched before prefix stripping so units like `Pa` (pascal) and `cd`
+ * (candela) are not misparsed as prefixed units (`P`+`a`, `c`+`d`).
  */
-private fun splitMetricPrefix(code: String): Pair<Prefix, String>? {
-  if (isKnownUnit(code)) return null
+private fun resolveSimpleUcumUnit(code: String): ResolvedUcumUnit? {
+  resolveUnprefixedUnit(code, metricOnly = false)?.let {
+    return it
+  }
   for (prefix in prefixesByLength) {
     if (!code.startsWith(prefix.code)) continue
-    val remainder = code.removePrefix(prefix.code)
-    if (isMetricUnit(remainder)) return prefix to remainder
+    val unit = resolveUnprefixedUnit(code.removePrefix(prefix.code), metricOnly = true) ?: continue
+    return unit.copy(scalar = prefix.toDecimalFactor() * unit.scalar)
   }
   return null
 }
+
+private fun resolveUnprefixedUnit(code: String, metricOnly: Boolean): ResolvedUcumUnit? {
+  // All 7 UCUM base units are metric by definition.
+  BaseUnit.fromString(code)?.let {
+    return ResolvedUcumUnit(base = it.code, scalar = FhirPathDecimal.ONE)
+  }
+  Unit.fromString(code)?.let {
+    if (metricOnly && !it.isMetric) return null
+    return ResolvedUcumUnit(base = it.base, scalar = it.scalar.toFhirPathDecimal())
+  }
+  return null
+}
+
+/** Exact `10^power` scale factor as a [FhirPathDecimal] without `Double` rounding. */
+private fun Prefix.toDecimalFactor(): FhirPathDecimal =
+  FhirPathDecimal.fromBigDecimal(BigDecimal.fromIntWithExponent(1, power.toLong()))
 
 /**
  * Converts a FHIRPath calendar duration to the equal UCUM definite unit if there is one. Returns
@@ -169,26 +185,12 @@ private fun FhirPathQuantity.toCanonicalizedUcumUnit(): FhirPathQuantity {
   val code = rawUnit.removeSurrounding("'")
   if (code.isEmpty() || rawUnit in VARIABLE_CALENDAR_DURATIONS) return this
 
-  val (scaledValue, unitCode) =
-    splitMetricPrefix(code)?.let { (prefix, remainder) ->
-      val prefixFactor =
-        FhirPathDecimal.fromBigDecimal(BigDecimal.fromIntWithExponent(1, prefix.power.toLong()))
-      (currentValue * prefixFactor) to remainder
-    } ?: (currentValue to code)
-
-  BaseUnit.fromString(unitCode)?.let {
-    return FhirPathQuantity(value = scaledValue, unit = "'${it.code}'")
-  }
-
-  Unit.fromString(unitCode)?.let {
-    return FhirPathQuantity(
-      value = scaledValue * it.scalar.toFhirPathDecimal(),
-      unit = "'${it.base}'",
-    )
+  resolveSimpleUcumUnit(code)?.let { resolved ->
+    return FhirPathQuantity(value = currentValue * resolved.scalar, unit = "'${resolved.base}'")
   }
 
   // Normalize compound UCUM units (e.g., 'g/m' -> 'g.m-1')
-  return FhirPathQuantity(value = scaledValue, unit = formatUcumUnit(parseUcumUnit(unitCode)))
+  return FhirPathQuantity(value = currentValue, unit = formatUcumUnit(parseUcumUnit(code)))
 }
 
 /**

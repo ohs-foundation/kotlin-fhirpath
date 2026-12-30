@@ -167,16 +167,13 @@ private fun FileSpec.Builder.addUnitEnum(packageName: String, root: Root): FileS
               .toMap()
           for ((name, unit) in nameToUnitMap) {
             val code = unit.Code
-            val canonicalRepresentation = ucumUnitCanonicalizer.canonicalize(code)
+            val canonicalUnit = ucumUnitCanonicalizer.canonicalize(code)
             addEnumConstant(
               name,
               TypeSpec.anonymousClassBuilder()
                 .addSuperclassConstructorParameter("%S", code)
-                .addSuperclassConstructorParameter(
-                  "%S",
-                  canonicalRepresentation.getBaseUnitString(),
-                )
-                .addSuperclassConstructorParameter("%L", canonicalRepresentation.scalar.toDouble())
+                .addSuperclassConstructorParameter("%S", canonicalUnit.toUnitString())
+                .addSuperclassConstructorParameter("%L", canonicalUnit.scalar.toDouble())
                 .addSuperclassConstructorParameter("%L", unit.isMetricUnit)
                 .build(),
             )
@@ -187,6 +184,7 @@ private fun FileSpec.Builder.addUnitEnum(packageName: String, root: Root): FileS
     )
   }
 
+/** Generates a `companion object` with a map-backed `fromString(value)` lookup by `code`. */
 private fun TypeSpec.Builder.addFromStringCompanion(enumClassName: ClassName): TypeSpec.Builder =
   addType(
     TypeSpec.companionObjectBuilder()
