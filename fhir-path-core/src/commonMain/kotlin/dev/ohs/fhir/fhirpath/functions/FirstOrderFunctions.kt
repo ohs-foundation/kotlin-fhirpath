@@ -205,6 +205,7 @@ internal fun Collection<Any>.invoke(
     // https://hl7.org/fhir/fhirpath.html#functions
     "extension" -> this.extension(params, fhirPathTypeResolver, fhirModelNavigator)
     "hasValue" -> this.hasValue(fhirPathTypeResolver, fhirModelNavigator)
+    "getValue" -> this.getValue(fhirPathTypeResolver, fhirModelNavigator)
     "conformsTo" -> this.conformsTo(params, fhirPathTypeResolver)
     "memberOf" ->
       this.memberOf(params, fhirPathTypeResolver, fhirModelNavigator, terminologyService)

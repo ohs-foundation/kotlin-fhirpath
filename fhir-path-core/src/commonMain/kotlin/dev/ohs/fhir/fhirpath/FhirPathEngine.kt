@@ -37,7 +37,7 @@ private const val MAX_CACHED_EXPRESSIONS = 1_000
 public class FhirPathEngine
 @InternalFhirPathApi
 public constructor(
-  private val fhirPathTypeResolver: FhirPathTypeResolver,
+  @property:InternalFhirPathApi public val fhirPathTypeResolver: FhirPathTypeResolver,
   private val fhirModelNavigator: FhirModelNavigator,
   public val config: Config = Config(),
 ) {
@@ -94,14 +94,7 @@ public constructor(
         variables = variables,
       )
 
-    // Convert the items in the result collection from FHIR types to FHIRPath types if it has not
-    // occurred in FHIRPath evaluation. Without this conversion, `Patient.name.given` would return
-    // results of type FHIR.string but `Patient.name.given.select(substring(0))` would return
-    // results of type FHIRPath.string. With this conversion, both expressions would return
-    // FHIRPath.string. This is necessary because we lazily convert FHIR types to FHIRPath types in
-    // the evaluation in order to preserve data elements such as `id` and `extension` in case they
-    // are needed.
-    val result = evaluator.visit(parsedExpression).map { it.toFhirPathType(fhirPathTypeResolver) }
+    val result = evaluator.visit(parsedExpression)
     traces = evaluator.traces
     return result
   }

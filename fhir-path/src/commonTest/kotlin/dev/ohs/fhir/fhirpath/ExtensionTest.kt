@@ -47,7 +47,7 @@ class ExtensionTest {
         code = CodeableConcept(text = FhirString(value = "w")),
       )
     assertEquals(
-      listOf("e"),
+      listOf(FhirString(value = "e")),
       fhirPathEngine
         .evaluateExpression("status.extension('https://example.org/x').value", observation)
         .toList(),
@@ -72,7 +72,7 @@ class ExtensionTest {
         code = CodeableConcept(text = FhirString(value = "w")),
       )
     assertEquals(
-      listOf("e"),
+      listOf(FhirString(value = "e")),
       fhirPathEngine
         .evaluateExpression("status.extension('https://example.org/x').value", observation)
         .toList(),

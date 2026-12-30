@@ -21,6 +21,7 @@ import dev.ohs.fhir.fhirpath.types.FhirPathDecimal
 import dev.ohs.fhir.fhirpath.types.FhirPathQuantity
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlinx.serialization.json.Json
 
 private val json = Json { ignoreUnknownKeys = true }
@@ -120,6 +121,18 @@ private val quantitySubtypeFixtures =
     """
   )
 
+private val decimalObservationFixtures =
+  decodeAcrossVersions(
+    """
+    {
+      "resourceType": "Observation",
+      "status": "final",
+      "code": {},
+      "valueQuantity": { "value": 0.90, "code": "kg" }
+    }
+    """
+  )
+
 private val integer64ParamsR5 =
   json.decodeFromString<dev.ohs.fhir.model.r5.Resource>(
     """
@@ -145,7 +158,7 @@ class FhirTypeConversionTest {
   fun `instant unwraps to DateTime`() {
     assertEvaluatesAcrossVersions(
       patientFixtures,
-      "meta.lastUpdated",
+      "meta.lastUpdated.getValue()",
       listOf(FhirPathDateTime.fromString("2024-06-15T10:30:00Z")),
     )
   }
@@ -172,7 +185,7 @@ class FhirTypeConversionTest {
   fun `instant without value preserves extensions`() {
     assertEvaluatesAcrossVersions(
       extensionOnlyInstantFixtures,
-      "meta.lastUpdated.extension('http://example.org/ext').value",
+      "meta.lastUpdated.extension('http://example.org/ext').value.getValue()",
       listOf("unknown"),
     )
   }
@@ -183,7 +196,7 @@ class FhirTypeConversionTest {
   fun `canonical unwraps to String`() {
     assertEvaluatesAcrossVersions(
       patientFixtures,
-      "meta.profile",
+      "meta.profile.getValue()",
       listOf("http://example.org/StructureDefinition/my-patient"),
     )
   }
@@ -203,7 +216,7 @@ class FhirTypeConversionTest {
   fun `url unwraps to String`() {
     assertEvaluatesAcrossVersions(
       patientFixtures,
-      "photo.url",
+      "photo.url.getValue()",
       listOf("https://example.org/photo.jpg"),
     )
   }
@@ -223,7 +236,7 @@ class FhirTypeConversionTest {
   fun `xhtml unwraps to String`() {
     assertEvaluatesAcrossVersions(
       patientFixtures,
-      "text.`div`",
+      "text.`div`.getValue()",
       listOf("<div xmlns=\"http://www.w3.org/1999/xhtml\">Hello</div>"),
     )
   }
@@ -239,7 +252,7 @@ class FhirTypeConversionTest {
   fun `R5 integer64 unwraps to Long`() {
     assertEquals(
       listOf(9_000_000_000L),
-      engineR5.evaluateExpression("parameter.value", integer64ParamsR5).toList(),
+      engineR5.evaluateExpression("parameter.value.getValue()", integer64ParamsR5).toList(),
     )
   }
 
@@ -269,7 +282,7 @@ class FhirTypeConversionTest {
   fun `Age unwraps to Quantity`() {
     assertEvaluatesAcrossVersions(
       quantitySubtypeFixtures,
-      "parameter.where(name = 'age').value",
+      "parameter.where(name = 'age').value.toQuantity()",
       listOf(FhirPathQuantity(value = FhirPathDecimal.fromInt(30), unit = "a")),
     )
   }
@@ -287,7 +300,7 @@ class FhirTypeConversionTest {
   fun `Duration unwraps to Quantity`() {
     assertEvaluatesAcrossVersions(
       quantitySubtypeFixtures,
-      "parameter.where(name = 'duration').value",
+      "parameter.where(name = 'duration').value.toQuantity()",
       listOf(FhirPathQuantity(value = FhirPathDecimal.fromInt(2), unit = "h")),
     )
   }
@@ -305,7 +318,7 @@ class FhirTypeConversionTest {
   fun `Count unwraps to Quantity`() {
     assertEvaluatesAcrossVersions(
       quantitySubtypeFixtures,
-      "parameter.where(name = 'count').value",
+      "parameter.where(name = 'count').value.toQuantity()",
       listOf(FhirPathQuantity(value = FhirPathDecimal.fromInt(5), unit = "1")),
     )
   }
@@ -323,7 +336,7 @@ class FhirTypeConversionTest {
   fun `Distance unwraps to Quantity`() {
     assertEvaluatesAcrossVersions(
       quantitySubtypeFixtures,
-      "parameter.where(name = 'distance').value",
+      "parameter.where(name = 'distance').value.toQuantity()",
       listOf(FhirPathQuantity(value = FhirPathDecimal.fromInt(1), unit = "km")),
     )
   }
@@ -335,5 +348,33 @@ class FhirTypeConversionTest {
       "parameter.where(name = 'distance').value = 1000 'm'",
       listOf(true),
     )
+  }
+
+  // decimal / Quantity decimal precision -> System.Decimal / System.Quantity
+
+  @Test
+  fun `decimal preserves trailing zeros when converted to Decimal`() {
+    for ((version, engine, resource) in decimalObservationFixtures) {
+      val result =
+        engine.evaluateExpression("Observation.value.value.getValue()", resource).single()
+      val decimal = assertIs<FhirPathDecimal>(result, "Expected FhirPathDecimal for $version")
+      assertEquals("0.90", decimal.toString(), "Unexpected decimal string for $version")
+      assertEquals(2, decimal.decimalPlaces, "Unexpected decimalPlaces for $version")
+    }
+  }
+
+  @Test
+  fun `Quantity with decimal value preserves precision when converted to Quantity`() {
+    for ((version, engine, resource) in decimalObservationFixtures) {
+      val result = engine.evaluateExpression("Observation.value.toQuantity()", resource).single()
+      val quantity = assertIs<FhirPathQuantity>(result, "Expected FhirPathQuantity for $version")
+      assertEquals(
+        FhirPathDecimal.fromString("0.90"),
+        quantity.value,
+        "Unexpected quantity value for $version",
+      )
+      assertEquals(2, quantity.value?.decimalPlaces, "Unexpected decimalPlaces for $version")
+      assertEquals("kg", quantity.unit, "Unexpected unit for $version")
+    }
   }
 }

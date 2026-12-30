@@ -166,7 +166,7 @@ class EnvironmentVariablesTest {
         HumanName(family = FhirString(value = "Doe")),
       )
     assertEquals(
-      listOf("Smith", "Doe"),
+      listOf(FhirString(value = "Smith"), FhirString(value = "Doe")),
       fhirPathEngine
         .evaluateExpression(
           expression = "%names.family",

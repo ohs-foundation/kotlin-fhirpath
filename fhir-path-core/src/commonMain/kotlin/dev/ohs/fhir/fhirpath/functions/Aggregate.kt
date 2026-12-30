@@ -116,8 +116,8 @@ private fun Collection<Any>.findMinOrMax(
     }
   val result =
     when (functionName) {
-      "min" -> converted.minWithOrNull(comparator)
-      "max" -> converted.maxWithOrNull(comparator)
+      "min" -> minWithOrNull(comparator)
+      "max" -> maxWithOrNull(comparator)
       else -> error("Unexpected function: $functionName")
     }
   return listOfNotNull(result)
