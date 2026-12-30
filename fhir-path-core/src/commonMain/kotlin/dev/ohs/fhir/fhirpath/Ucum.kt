@@ -33,9 +33,13 @@ import kotlin.math.pow
  * cannot be treated as equal to a fixed UCUM duration. Use [toEquivalentCanonicalized] when that
  * approximation is acceptable.
  *
+ * The unit can be a UCUM code, with or without single quotes (`'mg'` or `mg`), or a calendar
+ * keyword such as `weeks`. A converted unit comes back as a quoted UCUM code (`'g'`). A quantity
+ * with no unit, or with `year` or `month`, comes back unchanged.
+ *
  * See [specification](https://hl7.org/fhirpath/STU3/en/#time-valued-quantities).
  */
-fun FhirPathQuantity.toEqualCanonicalized(): FhirPathQuantity =
+public fun FhirPathQuantity.toEqualCanonicalized(): FhirPathQuantity =
   toEqualUcumDefiniteDuration().stripUcumPrefix().toCanonicalizedUcumUnit()
 
 /**
@@ -45,10 +49,11 @@ fun FhirPathQuantity.toEqualCanonicalized(): FhirPathQuantity =
  *
  * Same as [toEqualCanonicalized], but also converts `year` (to `'a'`) and `month` (to `'mo'`) using
  * UCUM's nominal lengths. Equivalence tolerates that approximation, whereas equality does not.
+ * Units are read and returned as in [toEqualCanonicalized].
  *
  * See [specification](https://hl7.org/fhirpath/STU3/en/#time-valued-quantities).
  */
-fun FhirPathQuantity.toEquivalentCanonicalized(): FhirPathQuantity =
+public fun FhirPathQuantity.toEquivalentCanonicalized(): FhirPathQuantity =
   toEquivalentUcumDefiniteDuration().stripUcumPrefix().toCanonicalizedUcumUnit()
 
 /** Returns true if the given unit string is a valid UCUM unit (base, derived, or prefixed). */

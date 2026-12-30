@@ -42,6 +42,7 @@ object ComplexTypeEnumFileSpecGenerator {
     return FileSpec.builder(className)
       .addType(
         TypeSpec.enumBuilder(className)
+          .addModifiers(KModifier.INTERNAL)
           .addSuperinterface(ClassName(fhirPathPackageName, "Fhir${fhirVersion.uppercase()}Type"))
           .primaryConstructor(
             FunSpec.constructorBuilder().addParameter("typeName", String::class).build()

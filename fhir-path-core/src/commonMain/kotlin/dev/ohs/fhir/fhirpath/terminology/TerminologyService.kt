@@ -17,7 +17,7 @@
 package dev.ohs.fhir.fhirpath.terminology
 
 /** Whether a code is in a value set. */
-enum class ValueSetMembership {
+public enum class ValueSetMembership {
   IN,
   OUT,
 
@@ -30,7 +30,7 @@ enum class ValueSetMembership {
  *
  * See [specification](https://hl7.org/fhir/R5/fhirpath.html#txapi).
  */
-fun interface TerminologyService {
+public fun interface TerminologyService {
   /**
    * Returns whether the code is in the value set.
    *
@@ -39,7 +39,7 @@ fun interface TerminologyService {
    * @param code The code, or null if the input has none. The result is then
    *   [ValueSetMembership.OUT], or [ValueSetMembership.UNKNOWN] if the value set cannot be found.
    */
-  fun memberOf(valueSet: String, system: String?, code: String?): ValueSetMembership
+  public fun memberOf(valueSet: String, system: String?, code: String?): ValueSetMembership
 
-  companion object
+  public companion object
 }

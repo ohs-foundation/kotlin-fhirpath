@@ -35,7 +35,7 @@ import org.antlr.v4.kotlinruntime.tree.*
   "ConvertSecondaryConstructorToPrimary",
   "CanBeVal",
 )
-public open class fhirpathParser(input: TokenStream) : Parser(input) {
+internal open class fhirpathParser(input: TokenStream) : Parser(input) {
   private companion object {
     init {
       RuntimeMetaData.checkVersion("4.13.1", RuntimeMetaData.runtimeVersion)

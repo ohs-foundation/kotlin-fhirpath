@@ -19,7 +19,7 @@ package dev.ohs.fhir.fhirpath.types
 import kotlin.Any
 import kotlin.String
 
-public enum class FhirR4ComplexType(override val typeName: String) : FhirR4Type {
+internal enum class FhirR4ComplexType(override val typeName: String) : FhirR4Type {
   Address("Address"),
   Age("Age"),
   Annotation("Annotation"),

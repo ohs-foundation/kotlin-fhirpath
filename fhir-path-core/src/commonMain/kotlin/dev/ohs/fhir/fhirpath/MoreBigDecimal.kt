@@ -27,7 +27,7 @@ import com.ionspin.kotlin.bignum.integer.BigInteger
  * standard formatting functions like `toPlainString()` normalize the value and discard trailing
  * zeros).
  */
-val BigDecimal.decimalPlaces: Long
+internal val BigDecimal.decimalPlaces: Long
   get() = kotlin.math.max(0L, precision - (exponent + 1))
 
 /**
@@ -42,7 +42,7 @@ val BigDecimal.decimalPlaces: Long
  * - `BigDecimal.fromDouble(12.0).toPlainString(0)` -> `"12.0"`
  * - `BigDecimal.fromDouble(12.3456).toPlainString(2)` -> `"12.3456"`
  */
-fun BigDecimal.toPlainStringWithMinDecimalPlaces(decimalPlaces: Long): String {
+internal fun BigDecimal.toPlainStringWithMinDecimalPlaces(decimalPlaces: Long): String {
   val plain = toPlainString()
   val parts = plain.split('.')
   val integerPart = parts[0]
@@ -63,7 +63,7 @@ fun BigDecimal.toPlainStringWithMinDecimalPlaces(decimalPlaces: Long): String {
  * trailing zeros) rather than the standard library's `toPlainString()` which normalizes it to
  * `"1.5"`.
  */
-fun BigDecimal.toPlainStringPreservingDecimalPlaces(): String {
+internal fun BigDecimal.toPlainStringPreservingDecimalPlaces(): String {
   return toPlainStringWithMinDecimalPlaces(decimalPlaces)
 }
 
@@ -82,7 +82,7 @@ private val DECIMAL_REGEX = Regex("""^[+-]?\d+(\.\d+)?$""")
  * normalizes numbers and strips trailing zeros (so `"1.500"` becomes `1.5`, losing scale). It also
  * accepts scientific notation (e.g. `"1e5"`), which is not part of FHIRPath decimal syntax.
  */
-fun String.toBigDecimalPreservingScale(): BigDecimal {
+internal fun String.toBigDecimalPreservingScale(): BigDecimal {
   val decimalIndex = indexOf('.')
   if (decimalIndex == -1) {
     return BigDecimal.fromBigInteger(BigInteger.parseString(this))
@@ -106,7 +106,7 @@ fun String.toBigDecimalPreservingScale(): BigDecimal {
  * trailing zeros (so `"1.500"` becomes `1.5`, losing scale). It also accepts scientific notation
  * (e.g., `"1e5"`), which is not part of FHIRPath decimal syntax.
  */
-fun String.toBigDecimalOrNullPreservingScale(): BigDecimal? {
+internal fun String.toBigDecimalOrNullPreservingScale(): BigDecimal? {
   if (!DECIMAL_REGEX.matches(this)) {
     return null
   }
@@ -137,7 +137,7 @@ fun String.toBigDecimalOrNullPreservingScale(): BigDecimal? {
  * @param nanosecond The integer count of nanoseconds (0..999_999_999).
  * @return A [BigDecimal] representing the combined second and fractional second value.
  */
-fun createSecondBigDecimal(second: Int, nanosecond: Int): BigDecimal {
+internal fun createSecondBigDecimal(second: Int, nanosecond: Int): BigDecimal {
   val nanoStr = nanosecond.toString().padStart(9, '0').trimEnd('0')
   val secondStr = if (nanoStr.isEmpty()) "$second" else "$second.$nanoStr"
   return secondStr.toBigDecimalPreservingScale()

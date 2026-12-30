@@ -35,21 +35,21 @@ package dev.ohs.fhir.fhirpath.types
  *
  * See [specification](https://hl7.org/fhirpath/STU3/en/#structures).
  */
-sealed interface TypeInfo {
-  val namespace: String
-  val name: String
-  val baseType: String
+public sealed interface TypeInfo {
+  public val namespace: String
+  public val name: String
+  public val baseType: String
 }
 
 /** [TypeInfo] for primitive types. */
-data class SimpleTypeInfo(
+public data class SimpleTypeInfo(
   override val namespace: String,
   override val name: String,
   override val baseType: String = "System.Any",
 ) : TypeInfo
 
 /** [TypeInfo] for complex types and resources. */
-data class ClassInfo(
+public data class ClassInfo(
   override val namespace: String,
   override val name: String,
   override val baseType: String = "FHIR.Element",

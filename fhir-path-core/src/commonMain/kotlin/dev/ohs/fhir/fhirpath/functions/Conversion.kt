@@ -39,7 +39,7 @@ private val QUANTITY_REGEX =
   """(?<value>[+-]?\d+(\.\d+)?)\s*('(?<unit>[^']+)'|(?<time>[a-zA-Z]+))?""".toRegex()
 
 /** See [specification](https://hl7.org/fhirpath/STU3/en/#toquantityunit--string--quantity). */
-const val DEFAULT_UNIT = "'1'"
+internal const val DEFAULT_UNIT = "'1'"
 
 private val SINGULAR_CALENDAR_DURATION_LIST =
   listOf("year", "month", "week", "day", "hour", "minute", "second", "millisecond")

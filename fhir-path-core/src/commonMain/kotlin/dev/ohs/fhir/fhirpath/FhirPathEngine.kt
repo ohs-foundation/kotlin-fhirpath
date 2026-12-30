@@ -34,20 +34,22 @@ import org.antlr.v4.kotlinruntime.Token
  */
 private const val MAX_CACHED_EXPRESSIONS = 1_000
 
-class FhirPathEngine(
+public class FhirPathEngine
+@InternalFhirPathApi
+public constructor(
   private val fhirPathTypeResolver: FhirPathTypeResolver,
-  val fhirModelNavigator: FhirModelNavigator,
-  val config: Config = Config(),
+  private val fhirModelNavigator: FhirModelNavigator,
+  public val config: Config = Config(),
 ) {
-  class Config {
-    var strictMode: Boolean = false
-    var cacheParsedExpressions: Boolean = true
+  public class Config @InternalFhirPathApi public constructor() {
+    public var strictMode: Boolean = false
+    public var cacheParsedExpressions: Boolean = true
 
     /** Evaluates terminology functions such as `memberOf`, or null if there is none. */
-    var terminologyService: TerminologyService? = null
+    public var terminologyService: TerminologyService? = null
   }
 
-  var traces: Map<String, List<TraceEntry>> = emptyMap()
+  public var traces: Map<String, List<TraceEntry>> = emptyMap()
     private set
 
   // Parse trees are immutable and reused across resources, so cache them by expression string.
@@ -65,7 +67,7 @@ class FhirPathEngine(
    *   evaluates to an empty collection, and any other value evaluates to a single-item collection.
    * @return A collection of elements as the result of the evaluation.
    */
-  fun evaluateExpression(
+  public fun evaluateExpression(
     expression: String,
     base: Any?,
     variables: Map<String, Any?> = emptyMap(),
@@ -123,5 +125,5 @@ class FhirPathEngine(
     return parsedExpression
   }
 
-  companion object
+  public companion object
 }

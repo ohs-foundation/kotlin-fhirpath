@@ -409,9 +409,9 @@ strictEngine.evaluateExpression("name.given1", patient) // Throws IllegalStateEx
 Terminology functions such as `memberOf` need a `TerminologyService`, which answers whether a code
 is in a value set. Without one, they return an empty result.
 
-`ValueSetTerminologyService` answers from ValueSet resources you already have, using their
-`expansion` and enumerated `compose`. It never calls a server while evaluating, so get the value
-sets you need ahead of time and pass them in:
+`TerminologyService.forR4` (or `forR4B`, `forR5`) answers from ValueSet resources you already have,
+using their `expansion` and enumerated `compose`. It never calls a server while evaluating, so get
+the value sets you need ahead of time and pass them in:
 
 ```kotlin
 val valueSets: List<ValueSet> = ... // e.g. the value sets of an implementation guide
@@ -490,6 +490,32 @@ with `:fhir-path:` (e.g., `./gradlew :fhir-path:jvmTest`).
 > [!NOTE]
 > Only the debug Android build variant is tested because debug and release produce identical Kotlin
 > library output.
+
+### Public API
+
+All published modules use Kotlin's
+[explicit API mode](https://kotlinlang.org/docs/whatsnew14.html#explicit-api-mode-for-library-authors)
+and track their public binary API in each module's `api/` directory.
+
+Visibility rules:
+
+* **Public API:** Use `public` with explicit return types.
+* **Internal API shared between modules (`fhir-path-core` and `r4`/`r4b`/`r5`):** Use `public` with
+  `@InternalFhirPathApi`. External callers cannot use it without opting in, and it is excluded from
+  `api/` tracking.
+* **Module-internal API:** Use `internal` or `private`.
+
+To verify your changes against the tracked API files (also run by `./gradlew check` and CI):
+
+```shell
+./gradlew checkKotlinAbi
+```
+
+When making an intentional public API change, regenerate the `api/` files and commit the diff:
+
+```shell
+./gradlew updateKotlinAbi
+```
 
 ### Publishing
 

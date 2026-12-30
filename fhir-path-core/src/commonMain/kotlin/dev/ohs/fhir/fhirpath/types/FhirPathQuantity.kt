@@ -23,7 +23,10 @@ import dev.ohs.fhir.fhirpath.parseUcumUnit
 import dev.ohs.fhir.fhirpath.times
 import dev.ohs.fhir.fhirpath.toEqualCanonicalized
 
-data class FhirPathQuantity(val value: FhirPathDecimal? = null, val unit: String? = null)
+public data class FhirPathQuantity(
+  public val value: FhirPathDecimal? = null,
+  public val unit: String? = null,
+)
 
 /** Returns a new [FhirPathQuantity] that is the absolute value of this quantity. */
 internal fun FhirPathQuantity.abs(): FhirPathQuantity =
@@ -45,23 +48,23 @@ internal fun FhirPathQuantity.round(precision: Long): FhirPathQuantity =
 internal fun FhirPathQuantity.truncate(): FhirPathQuantity =
   FhirPathQuantity(value = value!!.truncate(), unit = unit)
 
-operator fun FhirPathQuantity.plus(other: FhirPathQuantity): FhirPathQuantity? =
+internal operator fun FhirPathQuantity.plus(other: FhirPathQuantity): FhirPathQuantity? =
   addOrSubtract(other, FhirPathDecimal::plus)
 
-operator fun FhirPathQuantity.minus(other: FhirPathQuantity): FhirPathQuantity? =
+internal operator fun FhirPathQuantity.minus(other: FhirPathQuantity): FhirPathQuantity? =
   addOrSubtract(other, FhirPathDecimal::minus)
 
 /** Multiplies a quantity by a numeric multiplier. */
-operator fun FhirPathQuantity.times(multiplier: FhirPathDecimal): FhirPathQuantity {
+internal operator fun FhirPathQuantity.times(multiplier: FhirPathDecimal): FhirPathQuantity {
   return FhirPathQuantity(value = this.value!! * multiplier, unit = this.unit)
 }
 
 /** Multiplies two quantities, combining their UCUM units. */
-operator fun FhirPathQuantity.times(other: FhirPathQuantity): FhirPathQuantity? =
+internal operator fun FhirPathQuantity.times(other: FhirPathQuantity): FhirPathQuantity? =
   multiplyOrDivide(other, { left, right -> left * right }, { left, right -> left * right })
 
 /** Divides two quantities, combining their UCUM units. Returns `null` if the divisor is zero. */
-operator fun FhirPathQuantity.div(other: FhirPathQuantity): FhirPathQuantity? {
+internal operator fun FhirPathQuantity.div(other: FhirPathQuantity): FhirPathQuantity? {
   if (other.value?.isZero() == true) return null
   return multiplyOrDivide(other, { left, right -> left / right }, { left, right -> left / right })
 }

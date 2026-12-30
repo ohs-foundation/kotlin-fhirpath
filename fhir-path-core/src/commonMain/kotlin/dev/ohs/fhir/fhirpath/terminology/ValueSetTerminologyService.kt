@@ -16,6 +16,7 @@
 
 package dev.ohs.fhir.fhirpath.terminology
 
+import dev.ohs.fhir.fhirpath.InternalFhirPathApi
 import dev.ohs.fhir.fhirpath.functions.unwrapString
 import dev.ohs.fhir.fhirpath.model.FhirModelNavigator
 import dev.ohs.fhir.fhirpath.terminology.ValueSetMembership.IN
@@ -33,7 +34,8 @@ import dev.ohs.fhir.fhirpath.types.FhirPathTypeResolver
  * and gives [UNKNOWN] unless the value set has an expansion. The same holds for a `compose` with a
  * modifier extension.
  */
-class ValueSetTerminologyService(
+@InternalFhirPathApi
+public class ValueSetTerminologyService(
   valueSets: Collection<Any>,
   private val fhirModelNavigator: FhirModelNavigator,
   private val fhirPathTypeResolver: FhirPathTypeResolver,

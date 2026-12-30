@@ -19,6 +19,7 @@ package dev.ohs.fhir.fhirpath.codegen.ucum
 import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.FunSpec
+import com.squareup.kotlinpoet.KModifier
 import com.squareup.kotlinpoet.PropertySpec
 import com.squareup.kotlinpoet.TypeSpec
 import dev.ohs.fhir.fhirpath.codegen.ucum.schema.Root
@@ -74,6 +75,7 @@ private fun FileSpec.Builder.addPrefixEnum(packageName: String, root: Root): Fil
     val prefixClassName = ClassName(packageName, "Prefix")
     addType(
       TypeSpec.enumBuilder(prefixClassName)
+        .addModifiers(KModifier.INTERNAL)
         .primaryConstructor(
           FunSpec.constructorBuilder()
             .addParameter("code", String::class)
@@ -115,6 +117,7 @@ private fun FileSpec.Builder.addBaseUnitEnum(packageName: String, root: Root): F
     val baseUnitClassName = ClassName(packageName, "BaseUnit")
     addType(
       TypeSpec.enumBuilder(baseUnitClassName)
+        .addModifiers(KModifier.INTERNAL)
         .primaryConstructor(
           FunSpec.constructorBuilder().addParameter("code", String::class).build()
         )
@@ -151,6 +154,7 @@ private fun FileSpec.Builder.addUnitEnum(packageName: String, root: Root): FileS
 
     addType(
       TypeSpec.enumBuilder(unitClassName)
+        .addModifiers(KModifier.INTERNAL)
         .primaryConstructor(
           FunSpec.constructorBuilder()
             .addParameter("code", String::class)

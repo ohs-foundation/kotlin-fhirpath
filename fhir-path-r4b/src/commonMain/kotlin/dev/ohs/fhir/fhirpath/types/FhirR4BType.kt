@@ -16,32 +16,15 @@
 
 package dev.ohs.fhir.fhirpath.types
 
-import dev.ohs.fhir.model.r4b.Resource
-import dev.ohs.fhir.model.r4b.ext.getFhirType
 import dev.ohs.fhir.model.r4b.terminologies.ResourceType
 
-interface FhirR4BType : FhirType {
+internal interface FhirR4BType : FhirType {
   abstract override val typeName: String
   override val fhirVersion: FhirVersion
     get() = FhirVersion.R4B
-
-  companion object {
-    fun fromObject(value: Any): FhirType? {
-      FhirR4BPrimitiveType.fromObject(value)?.let {
-        return it
-      }
-      FhirR4BComplexType.fromObject(value)?.let {
-        return it
-      }
-      (value as? Resource)?.getFhirType()?.let {
-        return it
-      }
-      return null
-    }
-  }
 }
 
-data class FhirR4BResourceType(val resourceType: ResourceType) : FhirR4BType {
+internal data class FhirR4BResourceType(val resourceType: ResourceType) : FhirR4BType {
   override val typeName: String = resourceType.code
   override val baseType: FhirType
     get() =

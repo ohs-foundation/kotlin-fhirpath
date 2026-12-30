@@ -16,14 +16,14 @@
 
 package dev.ohs.fhir.fhirpath
 
+import dev.ohs.fhir.fhirpath.types.FhirPathDecimal
 import dev.ohs.fhir.fhirpath.types.FhirPathQuantity
-import dev.ohs.fhir.fhirpath.types.toFhirPathDecimal
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class UcumCanonicalFormTest {
   private fun quantity(value: Int, unit: String) =
-    FhirPathQuantity(value = value.toFhirPathDecimal(), unit = unit)
+    FhirPathQuantity(value = FhirPathDecimal.fromInt(value), unit = unit)
 
   @Test fun baseUnit() = assertEquals(quantity(1, "'g'"), quantity(1, "'g'").toEqualCanonicalized())
 

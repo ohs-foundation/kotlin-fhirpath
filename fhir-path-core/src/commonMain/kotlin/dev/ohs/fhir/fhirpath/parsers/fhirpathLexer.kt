@@ -22,7 +22,7 @@ import org.antlr.v4.kotlinruntime.dfa.*
 import org.antlr.v4.kotlinruntime.misc.*
 
 @Suppress("ClassName", "FunctionName", "LocalVariableName", "ConstPropertyName")
-public open class fhirpathLexer(input: CharStream) : Lexer(input) {
+internal open class fhirpathLexer(input: CharStream) : Lexer(input) {
   private companion object {
     init {
       RuntimeMetaData.checkVersion("4.13.1", RuntimeMetaData.runtimeVersion)

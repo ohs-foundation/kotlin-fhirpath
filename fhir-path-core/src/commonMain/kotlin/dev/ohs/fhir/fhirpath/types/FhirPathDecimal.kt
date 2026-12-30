@@ -34,25 +34,28 @@ import dev.ohs.fhir.fhirpath.toPlainStringPreservingDecimalPlaces
  *
  * Division uses FHIRPath's [DECIMAL_MODE] so non-terminating quotients round instead of throwing.
  */
-class FhirPathDecimal private constructor(internal val bigDecimal: BigDecimal) :
+public class FhirPathDecimal private constructor(internal val bigDecimal: BigDecimal) :
   Comparable<FhirPathDecimal> {
 
   /** Digits to the right of the decimal point, including trailing zeros. */
-  val decimalPlaces: Long
+  public val decimalPlaces: Long
     get() = bigDecimal.decimalPlaces
 
-  operator fun plus(other: FhirPathDecimal) = FhirPathDecimal(bigDecimal + other.bigDecimal)
+  internal operator fun plus(other: FhirPathDecimal) =
+    FhirPathDecimal(bigDecimal + other.bigDecimal)
 
-  operator fun minus(other: FhirPathDecimal) = FhirPathDecimal(bigDecimal - other.bigDecimal)
+  internal operator fun minus(other: FhirPathDecimal) =
+    FhirPathDecimal(bigDecimal - other.bigDecimal)
 
-  operator fun times(other: FhirPathDecimal) = FhirPathDecimal(bigDecimal * other.bigDecimal)
+  internal operator fun times(other: FhirPathDecimal) =
+    FhirPathDecimal(bigDecimal * other.bigDecimal)
 
-  operator fun div(other: FhirPathDecimal) =
+  internal operator fun div(other: FhirPathDecimal) =
     FhirPathDecimal(bigDecimal.divide(other.bigDecimal, DECIMAL_MODE))
 
-  operator fun unaryMinus() = FhirPathDecimal(-bigDecimal)
+  internal operator fun unaryMinus() = FhirPathDecimal(-bigDecimal)
 
-  fun divideAndRemainder(other: FhirPathDecimal): Pair<FhirPathDecimal, FhirPathDecimal> {
+  internal fun divideAndRemainder(other: FhirPathDecimal): Pair<FhirPathDecimal, FhirPathDecimal> {
     val (absQuotient, absRemainder) = bigDecimal.abs() divrem other.bigDecimal.abs()
     val quotient =
       if (bigDecimal.isNegative != other.bigDecimal.isNegative) -absQuotient else absQuotient
@@ -60,57 +63,60 @@ class FhirPathDecimal private constructor(internal val bigDecimal: BigDecimal) :
     return FhirPathDecimal(quotient) to FhirPathDecimal(remainder)
   }
 
-  fun isZero() = bigDecimal.isZero()
+  internal fun isZero() = bigDecimal.isZero()
 
-  fun abs() = FhirPathDecimal(bigDecimal.abs())
+  internal fun abs() = FhirPathDecimal(bigDecimal.abs())
 
-  fun ceil() = FhirPathDecimal(bigDecimal.ceil())
+  internal fun ceil() = FhirPathDecimal(bigDecimal.ceil())
 
-  fun floor() = FhirPathDecimal(bigDecimal.floor())
+  internal fun floor() = FhirPathDecimal(bigDecimal.floor())
 
-  fun truncate() = FhirPathDecimal(BigDecimal.fromBigInteger(bigDecimal.toBigInteger()))
+  internal fun truncate() = FhirPathDecimal(BigDecimal.fromBigInteger(bigDecimal.toBigInteger()))
 
-  fun round(decimalPlaces: Long, roundingMode: RoundingMode) =
+  internal fun round(decimalPlaces: Long, roundingMode: RoundingMode) =
     FhirPathDecimal(bigDecimal.roundToDigitPositionAfterDecimalPoint(decimalPlaces, roundingMode))
 
-  fun intValue() = bigDecimal.intValue()
+  public fun intValue(): Int = bigDecimal.intValue()
 
-  fun longValue() = bigDecimal.longValue()
+  public fun longValue(): Long = bigDecimal.longValue()
 
-  fun doubleValue() = bigDecimal.doubleValue()
+  public fun doubleValue(): Double = bigDecimal.doubleValue()
 
   /** Returns the underlying ionspin [BigDecimal]. */
-  fun asBigDecimal() = bigDecimal
+  public fun asBigDecimal(): BigDecimal = bigDecimal
 
-  override fun compareTo(other: FhirPathDecimal) = bigDecimal.compareTo(other.bigDecimal)
+  override fun compareTo(other: FhirPathDecimal): Int = bigDecimal.compareTo(other.bigDecimal)
 
   /** Numeric equality, so `1.0 = 1.00` as the specification requires. */
-  override fun equals(other: Any?) = other is FhirPathDecimal && bigDecimal == other.bigDecimal
+  override fun equals(other: Any?): Boolean =
+    other is FhirPathDecimal && bigDecimal == other.bigDecimal
 
-  override fun hashCode() = bigDecimal.hashCode()
+  override fun hashCode(): Int = bigDecimal.hashCode()
 
   /** The plain decimal text with its decimal places preserved, e.g. `1.50`. */
-  override fun toString() = bigDecimal.toPlainStringPreservingDecimalPlaces()
+  override fun toString(): String = bigDecimal.toPlainStringPreservingDecimalPlaces()
 
-  companion object {
-    val ZERO = FhirPathDecimal(BigDecimal.ZERO)
-    val ONE = FhirPathDecimal(BigDecimal.ONE)
+  public companion object {
+    public val ZERO: FhirPathDecimal = FhirPathDecimal(BigDecimal.ZERO)
+    public val ONE: FhirPathDecimal = FhirPathDecimal(BigDecimal.ONE)
 
     /** Parses a decimal string, preserving its decimal places (`"1.50"` keeps two). */
-    fun fromString(string: String) = FhirPathDecimal(string.toBigDecimalPreservingScale())
+    public fun fromString(string: String): FhirPathDecimal =
+      FhirPathDecimal(string.toBigDecimalPreservingScale())
 
-    fun fromBigDecimal(bigDecimal: BigDecimal) = FhirPathDecimal(bigDecimal)
+    public fun fromBigDecimal(bigDecimal: BigDecimal): FhirPathDecimal = FhirPathDecimal(bigDecimal)
 
-    fun fromInt(int: Int) = FhirPathDecimal(BigDecimal.fromInt(int))
+    public fun fromInt(int: Int): FhirPathDecimal = FhirPathDecimal(BigDecimal.fromInt(int))
 
-    fun fromLong(long: Long) = FhirPathDecimal(BigDecimal.fromLong(long))
+    public fun fromLong(long: Long): FhirPathDecimal = FhirPathDecimal(BigDecimal.fromLong(long))
 
-    fun fromDouble(double: Double) = FhirPathDecimal(BigDecimal.fromDouble(double))
+    public fun fromDouble(double: Double): FhirPathDecimal =
+      FhirPathDecimal(BigDecimal.fromDouble(double))
   }
 }
 
-fun Int.toFhirPathDecimal() = FhirPathDecimal.fromInt(this)
+internal fun Int.toFhirPathDecimal(): FhirPathDecimal = FhirPathDecimal.fromInt(this)
 
-fun Long.toFhirPathDecimal() = FhirPathDecimal.fromLong(this)
+internal fun Long.toFhirPathDecimal(): FhirPathDecimal = FhirPathDecimal.fromLong(this)
 
-fun Double.toFhirPathDecimal() = FhirPathDecimal.fromDouble(this)
+internal fun Double.toFhirPathDecimal(): FhirPathDecimal = FhirPathDecimal.fromDouble(this)

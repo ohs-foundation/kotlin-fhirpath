@@ -16,6 +16,7 @@
 
 package dev.ohs.fhir.fhirpath.model
 
+import dev.ohs.fhir.fhirpath.InternalFhirPathApi
 import dev.ohs.fhir.fhirpath.types.TypeInfo
 
 /**
@@ -24,8 +25,9 @@ import dev.ohs.fhir.fhirpath.types.TypeInfo
  */
 internal const val STRICT_MODE = false
 
-abstract class FhirModelNavigator {
-  fun accessProperty(obj: Any, propertyName: String, strictMode: Boolean = false): Any? {
+@InternalFhirPathApi
+public abstract class FhirModelNavigator {
+  public fun accessProperty(obj: Any, propertyName: String, strictMode: Boolean = false): Any? {
     // Ad-hoc handling for TypeInfo reflection properties (.namespace, .name, .baseType)
     if (obj is TypeInfo) {
       return when (propertyName) {
@@ -54,9 +56,9 @@ abstract class FhirModelNavigator {
     return element?.let { unwrapProperty(element) }
   }
 
-  abstract fun getAllChildren(obj: Any): Collection<Any>
+  public abstract fun getAllChildren(obj: Any): Collection<Any>
 
-  abstract fun canHaveChildren(obj: Any): Boolean
+  public abstract fun canHaveChildren(obj: Any): Boolean
 
   protected abstract fun hasProperty(obj: Any, propertyName: String): Boolean
 

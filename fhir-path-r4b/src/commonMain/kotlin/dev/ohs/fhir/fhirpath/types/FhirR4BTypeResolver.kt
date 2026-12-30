@@ -21,19 +21,19 @@ import dev.ohs.fhir.model.r4b.Resource
 import dev.ohs.fhir.model.r4b.ext.getFhirType
 import dev.ohs.fhir.model.r4b.terminologies.ResourceType
 
-fun FhirPathDate.Companion.fromFhirR4BDate(
+internal fun FhirPathDate.Companion.fromFhirR4BDate(
   fhirDate: dev.ohs.fhir.model.r4b.FhirDate
 ): FhirPathDate {
   return fromString(fhirDate.toString())
 }
 
-fun FhirPathDateTime.Companion.fromFhirR4BDateTime(
+internal fun FhirPathDateTime.Companion.fromFhirR4BDateTime(
   fhirDateTime: dev.ohs.fhir.model.r4b.FhirDateTime
 ): FhirPathDateTime {
   return fromString(fhirDateTime.toString())
 }
 
-fun FhirPathDecimal.Companion.fromFhirR4BDecimal(
+internal fun FhirPathDecimal.Companion.fromFhirR4BDecimal(
   fhirDecimal: dev.ohs.fhir.model.r4b.FhirDecimal
 ): FhirPathDecimal {
   return fromString(fhirDecimal.toString())
@@ -127,7 +127,7 @@ private val fhirR4BTypeToFhirPathType =
     FhirR4BComplexType.Duration to (FhirPathSystemType.QUANTITY to quantityToFhirPathQuantity),
   )
 
-object FhirR4BTypeResolver : FhirPathTypeResolver() {
+internal object FhirR4BTypeResolver : FhirPathTypeResolver() {
   override fun resolveFhirTypeFromString(name: String): FhirType {
     FhirR4BPrimitiveType.Companion.fromString(name)?.let {
       return it
