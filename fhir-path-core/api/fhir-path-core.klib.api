@@ -222,10 +222,7 @@ final class dev.ohs.fhir.fhirpath/FhirPathEngine { // dev.ohs.fhir.fhirpath/Fhir
     final val config // dev.ohs.fhir.fhirpath/FhirPathEngine.config|{}config[0]
         final fun <get-config>(): dev.ohs.fhir.fhirpath/FhirPathEngine.Config // dev.ohs.fhir.fhirpath/FhirPathEngine.config.<get-config>|<get-config>(){}[0]
 
-    final var traces // dev.ohs.fhir.fhirpath/FhirPathEngine.traces|{}traces[0]
-        final fun <get-traces>(): kotlin.collections/Map<kotlin/String, kotlin.collections/List<dev.ohs.fhir.fhirpath/TraceEntry>> // dev.ohs.fhir.fhirpath/FhirPathEngine.traces.<get-traces>|<get-traces>(){}[0]
-
-    final fun evaluateExpression(kotlin/String, kotlin/Any?, kotlin.collections/Map<kotlin/String, kotlin/Any?> = ..., kotlin/Any? = ..., kotlin/Any? = ...): kotlin.collections/Collection<kotlin/Any> // dev.ohs.fhir.fhirpath/FhirPathEngine.evaluateExpression|evaluateExpression(kotlin.String;kotlin.Any?;kotlin.collections.Map<kotlin.String,kotlin.Any?>;kotlin.Any?;kotlin.Any?){}[0]
+    final fun evaluateExpression(kotlin/String, kotlin/Any?, kotlin.collections/Map<kotlin/String, kotlin/Any?> = ..., kotlin/Any? = ..., kotlin/Any? = ..., kotlin/Function2<kotlin/String, kotlin.collections/List<dev.ohs.fhir.fhirpath/TraceEntry>, kotlin/Unit>? = ...): kotlin.collections/Collection<kotlin/Any> // dev.ohs.fhir.fhirpath/FhirPathEngine.evaluateExpression|evaluateExpression(kotlin.String;kotlin.Any?;kotlin.collections.Map<kotlin.String,kotlin.Any?>;kotlin.Any?;kotlin.Any?;kotlin.Function2<kotlin.String,kotlin.collections.List<dev.ohs.fhir.fhirpath.TraceEntry>,kotlin.Unit>?){}[0]
 
     final class Config { // dev.ohs.fhir.fhirpath/FhirPathEngine.Config|null[0]
         final var cacheParsedExpressions // dev.ohs.fhir.fhirpath/FhirPathEngine.Config.cacheParsedExpressions|{}cacheParsedExpressions[0]

@@ -450,6 +450,18 @@ val fhirPathEngine =
 A value set it cannot find, or that needs a code system to evaluate, gives an empty result. To
 answer from another source, such as a terminology server, implement `TerminologyService`.
 
+### Handling `trace()` output
+
+`trace()` produces no output unless you pass a `traceHandler` to `evaluateExpression`. The handler
+only receives the entries of that evaluation, so concurrent evaluations on a shared engine don't
+mix their traces:
+
+```kotlin
+fhirPathEngine.evaluateExpression("name.trace('names').given", patient) { name, entries ->
+  logger.debug("trace[$name]: $entries")
+}
+```
+
 ## Developer Guide
 
 ### Code Generation

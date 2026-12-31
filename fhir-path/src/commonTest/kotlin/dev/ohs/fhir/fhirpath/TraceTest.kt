@@ -16,15 +16,13 @@
 
 package dev.ohs.fhir.fhirpath
 
-import kotlinx.serialization.json.Json
 import dev.ohs.fhir.model.r4.Resource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
 
 private val jsonR4 = Json { ignoreUnknownKeys = true }
-
-private val engine = FhirPathEngine.forR4()
 
 private const val PATIENT_JSON =
   """{
@@ -60,88 +58,92 @@ private fun loadPatient(): Resource {
   return jsonR4.decodeFromString(PATIENT_JSON)
 }
 
+private val engine = FhirPathEngine.forR4()
+
+/** Evaluates [expression] on [base] and returns the trace entries it emits, by trace name. */
+private fun traceOf(expression: String, base: Any?): Map<String, List<TraceEntry>> {
+  val traces = mutableMapOf<String, List<TraceEntry>>()
+  engine.evaluateExpression(expression, base) { name, entries ->
+    traces[name] = traces[name].orEmpty() + entries
+  }
+  return traces
+}
+
 class TraceTest {
 
   @Test
   fun `trace captures values without projection`() {
-    val patient = loadPatient()
-    engine.evaluateExpression("name.trace('names').given", patient)
+    val traces = traceOf("name.trace('names').given", loadPatient())
 
-    assertTrue(engine.traces.containsKey("names"))
-    val entries = engine.traces["names"]!!
-    assertEquals(3, entries.size)
+    assertEquals(3, traces["names"]!!.size)
   }
 
   @Test
   fun `trace captures values with projection`() {
-    val patient = loadPatient()
-    engine.evaluateExpression("name.trace('families', family).given", patient)
+    val traces = traceOf("name.trace('families', family).given", loadPatient())
 
-    val entries = engine.traces["families"]!!
-    val values = entries.map { it.value }
-    assertTrue(values.contains("Chalmers"))
-    assertTrue(values.contains("Windsor"))
+    assertEquals(listOf("Chalmers", "Windsor"), traces["families"]!!.map { it.value })
   }
 
   @Test
   fun `trace paths are derived from expression`() {
-    val patient = loadPatient()
-    engine.evaluateExpression("name.trace('names')", patient)
+    val traces = traceOf("name.trace('names')", loadPatient())
 
-    val entries = engine.traces["names"]!!
-    assertEquals("Patient.name[0]", entries[0].path)
-    assertEquals("Patient.name[1]", entries[1].path)
-    assertEquals("Patient.name[2]", entries[2].path)
+    assertEquals(
+      listOf("Patient.name[0]", "Patient.name[1]", "Patient.name[2]"),
+      traces["names"]!!.map { it.path },
+    )
   }
 
   @Test
   fun `trace with deeper path includes full expression`() {
-    val patient = loadPatient()
-    engine.evaluateExpression("name.given.trace('givens')", patient)
+    val traces = traceOf("name.given.trace('givens')", loadPatient())
 
-    val entries = engine.traces["givens"]!!
-    assertTrue(entries.isNotEmpty())
-    assertTrue(entries[0].path.startsWith("Patient.name.given["))
+    assertTrue(traces["givens"]!!.first().path.startsWith("Patient.name.given["))
   }
 
   @Test
   fun `multiple traces with different labels`() {
-    val patient = loadPatient()
-    engine.evaluateExpression(
-      "name.trace('all').where(use = 'official').trace('official').given",
-      patient,
-    )
+    val traces =
+      traceOf("name.trace('all').where(use = 'official').trace('official').given", loadPatient())
 
-    assertTrue(engine.traces.containsKey("all"))
-    assertTrue(engine.traces.containsKey("official"))
-    assertEquals(3, engine.traces["all"]!!.size)
-    assertEquals(1, engine.traces["official"]!!.size)
+    assertEquals(3, traces["all"]!!.size)
+    assertEquals(1, traces["official"]!!.size)
   }
 
   @Test
-  fun `no trace in expression produces empty traces map`() {
-    val patient = loadPatient()
-    engine.evaluateExpression("name.given", patient)
+  fun `no trace in expression does not invoke handler`() {
+    val traces = traceOf("name.given", loadPatient())
 
-    assertTrue(engine.traces.isEmpty())
+    assertTrue(traces.isEmpty())
+  }
+
+  @Test
+  fun `trace handler only receives entries from its own evaluation`() {
+    val patient = loadPatient()
+    val first = mutableListOf<String>()
+    val second = mutableListOf<String>()
+
+    engine.evaluateExpression("name.trace('first')", patient) { name, _ -> first.add(name) }
+    engine.evaluateExpression("name.trace('second')", patient) { name, _ -> second.add(name) }
+
+    assertEquals(listOf("first"), first)
+    assertEquals(listOf("second"), second)
   }
 
   @Test
   fun `trace does not alter evaluation result`() {
     val patient = loadPatient()
-    val withTrace = engine.evaluateExpression("name.trace('t').given.count()", patient)
+    val withTrace = engine.evaluateExpression("name.trace('t').given.count()", patient) { _, _ -> }
     val withoutTrace = engine.evaluateExpression("name.given.count()", patient)
 
     assertEquals(withoutTrace.toList(), withTrace.toList())
   }
 
   @Test
-  fun `traces are cleared between evaluations`() {
-    val patient = loadPatient()
-    engine.evaluateExpression("name.trace('first')", patient)
-    assertTrue(engine.traces.containsKey("first"))
+  fun `trace without a handler returns its input`() {
+    val result = engine.evaluateExpression("name.trace('t', family).given.count()", loadPatient())
 
-    engine.evaluateExpression("name.given.count()", patient)
-    assertTrue(engine.traces.isEmpty())
+    assertEquals(listOf(5), result.toList())
   }
 }

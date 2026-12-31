@@ -49,9 +49,6 @@ public constructor(
     public var terminologyService: TerminologyService? = null
   }
 
-  public var traces: Map<String, List<TraceEntry>> = emptyMap()
-    private set
-
   // Parse trees are immutable and reused across resources, so cache them by expression string.
   // The map is replaced rather than mutated, so a concurrent reader always sees a whole snapshot
   // and a write lost to a race costs only a re-parse.
@@ -70,6 +67,8 @@ public constructor(
    *   within its `QuestionnaireResponse`.
    * @param rootResource The value of `%rootResource`: the container resource of [resource] when it
    *   is a contained resource. Defaults to [resource].
+   * @param traceHandler Receives the name and entries of each `trace()` call in this evaluation, or
+   *   null to ignore `trace()` calls.
    * @return A collection of elements as the result of the evaluation.
    */
   public fun evaluateExpression(
@@ -78,6 +77,7 @@ public constructor(
     variables: Map<String, Any?> = emptyMap(),
     resource: Any? = base,
     rootResource: Any? = resource,
+    traceHandler: ((name: String, entries: List<TraceEntry>) -> Unit)? = null,
   ): Collection<Any> {
     val parsedExpression =
       if (config.cacheParsedExpressions) {
@@ -97,15 +97,14 @@ public constructor(
         fhirModelNavigator = fhirModelNavigator,
         strictMode = config.strictMode,
         terminologyService = config.terminologyService,
+        traceHandler = traceHandler,
         context = base,
         resource = resource,
         rootResource = rootResource,
         variables = variables,
       )
 
-    val result = evaluator.visit(parsedExpression)
-    traces = evaluator.traces
-    return result
+    return evaluator.visit(parsedExpression)
   }
 
   private fun parseExpression(expression: String): fhirpathParser.ExpressionContext {
