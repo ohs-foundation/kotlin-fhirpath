@@ -34,17 +34,19 @@ import org.antlr.v4.kotlinruntime.Token
  */
 private const val MAX_CACHED_EXPRESSIONS = 1_000
 
-class FhirPathEngine(
-  private val fhirPathTypeResolver: FhirPathTypeResolver,
-  val fhirModelNavigator: FhirModelNavigator,
-  val config: Config = Config(),
+public class FhirPathEngine
+@InternalFhirPathApi
+public constructor(
+  @property:InternalFhirPathApi public val fhirPathTypeResolver: FhirPathTypeResolver,
+  private val fhirModelNavigator: FhirModelNavigator,
+  public val config: Config = Config(),
 ) {
-  class Config {
-    var strictMode: Boolean = false
-    var cacheParsedExpressions: Boolean = true
+  public class Config @InternalFhirPathApi public constructor() {
+    public var strictMode: Boolean = false
+    public var cacheParsedExpressions: Boolean = true
 
     /** Evaluates terminology functions such as `memberOf`, or null if there is none. */
-    var terminologyService: TerminologyService? = null
+    public var terminologyService: TerminologyService? = null
 
     /**
      * Resolves a reference for the FHIRPath function
@@ -52,11 +54,8 @@ class FhirPathEngine(
      * to, or null if there is none. A reference to a contained resource (`#id`) or to the container
      * resource (`#`) is found by the engine and does not reach this callback.
      */
-    var resolveReference: ((reference: String) -> Any?)? = null
+    public var resolveReference: ((reference: String) -> Any?)? = null
   }
-
-  var traces: Map<String, List<TraceEntry>> = emptyMap()
-    private set
 
   // Parse trees are immutable and reused across resources, so cache them by expression string.
   // The map is replaced rather than mutated, so a concurrent reader always sees a whole snapshot
@@ -67,16 +66,27 @@ class FhirPathEngine(
    * Evaluates a FHIRPath expression against a single FHIR resource.
    *
    * @param expression The FHIRPath string to evaluate (e.g., "Patient.name.given").
-   * @param base The initial FHIR resource or element to run the expression against.
+   * @param context The value of `%context`: the initial FHIR resource or element to run the
+   *   expression against.
+   * @param resource The value of `%resource`: the resource containing [context]. Defaults to
+   *   [context]. Set it when [context] is an element within a resource, e.g. a
+   *   `QuestionnaireResponse.item` within its `QuestionnaireResponse`.
+   * @param rootResource The value of `%rootResource`: the container resource of [resource] when it
+   *   is a contained resource. Defaults to [resource].
    * @param variables Environment variables accessible via `%name` syntax in the expression. A
    *   [Collection] value is exposed as a FHIRPath collection (with `null` items omitted), `null`
    *   evaluates to an empty collection, and any other value evaluates to a single-item collection.
+   * @param traceHandler Receives the name and traced values of each `trace()` call in this
+   *   evaluation, or null to ignore `trace()` calls.
    * @return A collection of elements as the result of the evaluation.
    */
-  fun evaluateExpression(
+  public fun evaluateExpression(
     expression: String,
-    base: Any?,
+    context: Any?,
+    resource: Any? = context,
+    rootResource: Any? = resource,
     variables: Map<String, Any?> = emptyMap(),
+    traceHandler: ((name: String, values: List<Any>) -> Unit)? = null,
   ): Collection<Any> {
     val parsedExpression =
       if (config.cacheParsedExpressions) {
@@ -96,21 +106,15 @@ class FhirPathEngine(
         fhirModelNavigator = fhirModelNavigator,
         strictMode = config.strictMode,
         terminologyService = config.terminologyService,
-        context = base,
+        context = context,
+        resource = resource,
+        rootResource = rootResource,
         variables = variables,
+        traceHandler = traceHandler,
         resolveReference = config.resolveReference,
       )
 
-    // Convert the items in the result collection from FHIR types to FHIRPath types if it has not
-    // occurred in FHIRPath evaluation. Without this conversion, `Patient.name.given` would return
-    // results of type FHIR.string but `Patient.name.given.select(substring(0))` would return
-    // results of type FHIRPath.string. With this conversion, both expressions would return
-    // FHIRPath.string. This is necessary because we lazily convert FHIR types to FHIRPath types in
-    // the evaluation in order to preserve data elements such as `id` and `extension` in case they
-    // are needed.
-    val result = evaluator.visit(parsedExpression).map { it.toFhirPathType(fhirPathTypeResolver) }
-    traces = evaluator.traces
-    return result
+    return evaluator.visit(parsedExpression)
   }
 
   private fun parseExpression(expression: String): fhirpathParser.ExpressionContext {
@@ -132,5 +136,5 @@ class FhirPathEngine(
     return parsedExpression
   }
 
-  companion object
+  public companion object
 }

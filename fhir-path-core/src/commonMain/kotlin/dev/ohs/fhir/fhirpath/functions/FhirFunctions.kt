@@ -68,6 +68,21 @@ internal fun Collection<Any>.hasValue(
   return listOf(fhirModelNavigator.accessProperty(item, "value") != null)
 }
 
+/** See [specification](https://hl7.org/fhir/R5/fhirpath.html#functions). */
+internal fun Collection<Any>.getValue(
+  fhirPathTypeResolver: FhirPathTypeResolver,
+  fhirModelNavigator: FhirModelNavigator,
+): Collection<Any> {
+  val item = singleOrNull() ?: return emptyList()
+  if (fhirPathTypeResolver.resolveFromObject(item) !is FhirPrimitiveType) {
+    return emptyList()
+  }
+  if (fhirModelNavigator.accessProperty(item, "value") == null) {
+    return emptyList()
+  }
+  return listOf(item.toFhirPathType(fhirPathTypeResolver))
+}
+
 private const val BASE_STRUCTURE_DEFINITION_PREFIX = "http://hl7.org/fhir/StructureDefinition/"
 
 /**

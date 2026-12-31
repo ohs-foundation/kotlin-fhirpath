@@ -20,14 +20,18 @@ import kotlin.time.ExperimentalTime
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 
-data class FhirPathDate(val year: Int, val month: Int? = null, val day: Int? = null) {
+public class FhirPathDate(
+  public val year: Int,
+  public val month: Int? = null,
+  public val day: Int? = null,
+) {
 
-  enum class Precision {
+  public enum class Precision {
     YEAR,
     MONTH,
     DAY;
 
-    companion object {
+    internal companion object {
       fun fromIntegerPrecision(precision: Int): Precision =
         when (precision) {
           4 -> YEAR
@@ -38,7 +42,7 @@ data class FhirPathDate(val year: Int, val month: Int? = null, val day: Int? = n
     }
   }
 
-  val precision =
+  public val precision: Precision =
     when {
       day != null -> Precision.DAY
       month != null -> Precision.MONTH
@@ -46,7 +50,7 @@ data class FhirPathDate(val year: Int, val month: Int? = null, val day: Int? = n
     }
 
   /** Returns the character count precision (4 for Year, 6 for Month, 8 for Day). */
-  val integerPrecision: Int
+  internal val integerPrecision: Int
     get() =
       when {
         day != null -> 8
@@ -58,13 +62,13 @@ data class FhirPathDate(val year: Int, val month: Int? = null, val day: Int? = n
    * Resolves and validates a target precision parameter for Date operations. Returns null if
    * [targetPrecision] is invalid for a Date (must be 4, 6, or 8).
    */
-  fun resolvePrecision(targetPrecision: Int? = null): Int? {
+  internal fun resolvePrecision(targetPrecision: Int? = null): Int? {
     val resolved = targetPrecision ?: integerPrecision
     return if (resolved == 4 || resolved == 6 || resolved == 8) resolved else null
   }
 
   @OptIn(ExperimentalTime::class)
-  fun compareTo(other: FhirPathDate): Int? {
+  public fun compareTo(other: FhirPathDate): Int? {
     year.compareTo(other.year).let { if (it != 0) return it }
 
     if ((month == null) != (other.month == null)) return null
@@ -76,6 +80,19 @@ data class FhirPathDate(val year: Int, val month: Int? = null, val day: Int? = n
     return 0
   }
 
+  override fun equals(other: Any?): Boolean {
+    if (this === other) return true
+    if (other !is FhirPathDate) return false
+    return year == other.year && month == other.month && day == other.day
+  }
+
+  override fun hashCode(): Int {
+    var result = year
+    result = 31 * result + (month ?: 0)
+    result = 31 * result + (day ?: 0)
+    return result
+  }
+
   override fun toString(): String {
     return when (precision) {
       Precision.YEAR -> year.toString().padStart(4, '0')
@@ -85,8 +102,8 @@ data class FhirPathDate(val year: Int, val month: Int? = null, val day: Int? = n
     }
   }
 
-  companion object {
-    fun fromString(string: String): FhirPathDate {
+  public companion object {
+    public fun fromString(string: String): FhirPathDate {
       val regex =
         Regex("^" + "(?<year>\\d{4})" + "(-(?<month>\\d{2})" + "(-(?<day>\\d{2}))?)?" + "$")
 

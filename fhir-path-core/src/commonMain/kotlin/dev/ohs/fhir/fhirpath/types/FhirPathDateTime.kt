@@ -18,8 +18,6 @@ package dev.ohs.fhir.fhirpath.types
 
 import com.ionspin.kotlin.bignum.decimal.BigDecimal
 import com.ionspin.kotlin.bignum.decimal.toBigDecimal
-import dev.ohs.fhir.fhirpath.decimalPlaces
-import dev.ohs.fhir.fhirpath.toBigDecimalPreservingScale
 import kotlin.text.get
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -29,16 +27,16 @@ import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.toInstant
 
-data class FhirPathDateTime(
-  val year: Int,
-  val month: Int? = null,
-  val day: Int? = null,
-  val hour: Int? = null,
-  val minute: Int? = null,
-  val second: BigDecimal? = null,
-  val utcOffset: UtcOffset? = null,
+public class FhirPathDateTime(
+  public val year: Int,
+  public val month: Int? = null,
+  public val day: Int? = null,
+  public val hour: Int? = null,
+  public val minute: Int? = null,
+  public val second: FhirPathDecimal? = null,
+  public val utcOffset: UtcOffset? = null,
 ) {
-  enum class Precision {
+  public enum class Precision {
     YEAR,
     MONTH,
     DAY,
@@ -46,7 +44,7 @@ data class FhirPathDateTime(
     MINUTE,
     SECOND;
 
-    companion object {
+    internal companion object {
       fun fromIntegerPrecision(precision: Int): Precision =
         when (precision) {
           4 -> YEAR
@@ -59,7 +57,7 @@ data class FhirPathDateTime(
     }
   }
 
-  val precision =
+  public val precision: Precision =
     when {
       second != null -> Precision.SECOND
       minute != null -> Precision.MINUTE
@@ -70,7 +68,7 @@ data class FhirPathDateTime(
     }
 
   /** Returns the character count precision for this DateTime value. */
-  val integerPrecision: Int
+  internal val integerPrecision: Int
     get() {
       var p = 4
       if (month != null) p += 2
@@ -88,13 +86,13 @@ data class FhirPathDateTime(
    * Resolves and validates a target precision parameter for DateTime operations. Returns null if
    * [requestedPrecision] is invalid for a DateTime (must be 4, 6, 8, 10, 12, 14, or > 14).
    */
-  fun resolvePrecision(requestedPrecision: Int? = null): Int? {
+  internal fun resolvePrecision(requestedPrecision: Int? = null): Int? {
     val resolved = requestedPrecision ?: integerPrecision
     return if (resolved in setOf(4, 6, 8, 10, 12, 14) || resolved > 14) resolved else null
   }
 
   @OptIn(ExperimentalTime::class)
-  fun compareTo(other: FhirPathDateTime): Int? {
+  public fun compareTo(other: FhirPathDateTime): Int? {
     // A value with a timezone offset cannot be compared to a value without a timezone offset
     if ((utcOffset == null) != (other.utcOffset == null)) {
       return null
@@ -137,17 +135,44 @@ data class FhirPathDateTime(
    */
   @OptIn(ExperimentalTime::class)
   private fun toInstant(): Instant {
-    val wholeSecond = second!!.toBigInteger()
+    val secondBigDecimal = second!!.bigDecimal
+    val wholeSecond = secondBigDecimal.toBigInteger()
     val nanoSecond =
-      ((second - BigDecimal.fromBigInteger(wholeSecond)) * 1_000_000_000.toBigDecimal())
+      ((secondBigDecimal - BigDecimal.fromBigInteger(wholeSecond)) * 1_000_000_000.toBigDecimal())
         .toBigInteger()
         .intValue()
     return LocalDateTime(year, month!!, day!!, hour!!, minute!!, wholeSecond.intValue(), nanoSecond)
       .toInstant(utcOffset ?: UtcOffset.ZERO)
   }
 
-  companion object {
-    fun fromString(string: String): FhirPathDateTime {
+  override fun equals(other: Any?): Boolean {
+    if (this === other) return true
+    if (other !is FhirPathDateTime) return false
+    return year == other.year &&
+      month == other.month &&
+      day == other.day &&
+      hour == other.hour &&
+      minute == other.minute &&
+      second == other.second &&
+      utcOffset == other.utcOffset
+  }
+
+  override fun hashCode(): Int {
+    var result = year
+    result = 31 * result + (month ?: 0)
+    result = 31 * result + (day ?: 0)
+    result = 31 * result + (hour ?: 0)
+    result = 31 * result + (minute ?: 0)
+    result = 31 * result + (second?.hashCode() ?: 0)
+    result = 31 * result + (utcOffset?.hashCode() ?: 0)
+    return result
+  }
+
+  override fun toString(): String =
+    "FhirPathDateTime(year=$year, month=$month, day=$day, hour=$hour, minute=$minute, second=$second, utcOffset=$utcOffset)"
+
+  public companion object {
+    public fun fromString(string: String): FhirPathDateTime {
       val regex =
         Regex(
           "^" +
@@ -171,7 +196,7 @@ data class FhirPathDateTime(
       val day = groups["day"]?.value?.toInt()
       val hour = groups["hour"]?.value?.toInt()
       val minute = groups["minute"]?.value?.toInt()
-      val second = groups["second"]?.value?.toBigDecimalPreservingScale()
+      val second = groups["second"]?.value?.let { FhirPathDecimal.fromString(it) }
       val offset = groups["offset"]?.value?.let { UtcOffset.Companion.parse(it) }
 
       // Use kotlinx.datetime for robust validation of date and time components
@@ -183,7 +208,7 @@ data class FhirPathDateTime(
             day!!,
             hour,
             minute ?: 0,
-            second?.toBigInteger()?.intValue() ?: 0,
+            second?.bigDecimal?.toBigInteger()?.intValue() ?: 0,
           )
         } else if (day != null) {
           LocalDate(year, month!!, day)

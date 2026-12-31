@@ -25,7 +25,7 @@ import kotlin.math.min
  *
  * See https://www.regular-expressions.info/modifiers.html.
  */
-const val SINGLE_LINE_MODE_REGEX_PREFIX = "(?s)"
+internal const val SINGLE_LINE_MODE_REGEX_PREFIX = "(?s)"
 
 /** See [specification](https://hl7.org/fhirpath/STU3/en/#indexofsubstring--string--integer). */
 internal fun Collection<Any>.indexOf(

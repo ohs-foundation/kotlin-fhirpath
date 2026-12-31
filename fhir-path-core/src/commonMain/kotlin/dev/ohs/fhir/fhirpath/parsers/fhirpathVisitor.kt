@@ -23,7 +23,7 @@ import org.antlr.v4.kotlinruntime.tree.ParseTreeVisitor
  *
  * @param T The return type of the visit operation. Use [Unit] for operations with no return type
  */
-public interface fhirpathVisitor<T> : ParseTreeVisitor<T> {
+internal interface fhirpathVisitor<T> : ParseTreeVisitor<T> {
   /**
    * Visit a parse tree produced by the `indexerExpression` labeled alternative in
    * [fhirpathParser.expression].

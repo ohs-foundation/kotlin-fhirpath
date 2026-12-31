@@ -19,7 +19,7 @@ package dev.ohs.fhir.fhirpath.types
 import dev.ohs.fhir.model.r4b.Enumeration
 import kotlin.Any
 
-public enum class FhirR4BPrimitiveType(override val typeName: kotlin.String) :
+internal enum class FhirR4BPrimitiveType(override val typeName: kotlin.String) :
   FhirR4BType, FhirPrimitiveType {
   Base64Binary("base64Binary"),
   Boolean("boolean"),

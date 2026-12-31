@@ -44,6 +44,7 @@ object PrimitiveTypeEnumFileSpecGenerator {
     return FileSpec.builder(className)
       .addType(
         TypeSpec.enumBuilder(className)
+          .addModifiers(KModifier.INTERNAL)
           .addSuperinterface(ClassName(fhirPathPackageName, "Fhir${fhirVersion.uppercase()}Type"))
           .addSuperinterface(ClassName(fhirPathPackageName, "FhirPrimitiveType"))
           .primaryConstructor(

@@ -26,6 +26,20 @@ val libs = extensions.getByType(VersionCatalogsExtension::class.java).named("lib
 configure<org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension> {
     jvmToolchain(21)
 
+    // Require explicit visibility and return types on public API.
+    explicitApi()
+
+    // Public API meant only for sharing between fhir-path-core and sibling modules is annotated
+    // with @InternalFhirPathApi to prevent external use without opt-in. Sibling modules opt in
+    // here to use it directly, and ABI validation (tracked in api/) excludes it from the public
+    // API.
+    compilerOptions { optIn.add("dev.ohs.fhir.fhirpath.InternalFhirPathApi") }
+    @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
+    abiValidation {
+        enabled.set(true)
+        filters { exclude { annotatedWith.add("dev.ohs.fhir.fhirpath.InternalFhirPathApi") } }
+    }
+
     jvm()
     wasmJs {
         browser {
@@ -72,6 +86,12 @@ configure<org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension> {
                 api(project(":fhir-path-core"))
                 // Dynamically fetch the matching dev.ohs.fhir:fhir-model-<version> dependency
                 api(libs.findLibrary("kotlin-fhir-$fhirVersionSuffix").get())
+            }
+        }
+        commonTest {
+            dependencies {
+                implementation(libs.findLibrary("kotlin-test").get())
+                implementation(libs.findLibrary("kotlinx-serialization-json").get())
             }
         }
     }

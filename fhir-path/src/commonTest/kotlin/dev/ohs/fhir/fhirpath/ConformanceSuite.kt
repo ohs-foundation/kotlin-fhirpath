@@ -99,13 +99,20 @@ internal fun FunSpec.conformanceSuite(config: ConformanceSuiteConfig) {
   }
 }
 
+@OptIn(InternalFhirPathApi::class)
 private fun assertOutputsEqual(
   config: ConformanceSuiteConfig,
   expected: List<Output>,
   actual: Collection<Any>,
 ) {
   assertEquals(expected.size, actual.size)
-  expected.zip(actual).forEach { (output, value) -> assertOutputEquals(config, output, value) }
+  expected.zip(actual).forEach { (output, value) ->
+    assertOutputEquals(
+      config,
+      output,
+      config.lenientEngine.fhirPathTypeResolver.toFhirPathType(value),
+    )
+  }
 }
 
 private fun assertOutputEquals(config: ConformanceSuiteConfig, expected: Output, actual: Any) {

@@ -60,31 +60,32 @@ import kotlin.time.Instant
  * N.B. Each group of "visit*" functions in this class implements a single grammar rule in the
  * `fhirpath.g4` file with a preceding line comment noting the name of the rule. The order of the
  * "visit*" functions should be kept in sync with the order of the rules in the `fhirpath.g4` file.
- *
- * @param initialContext The starting dev.ohs.fhir.fhirpath.codegen.collection of FHIR resources for
- *   the expression.
  */
-data class TraceEntry(val value: Any, val path: String)
-
 internal class FhirPathEvaluator(
   val fhirPathTypeResolver: FhirPathTypeResolver,
   val fhirModelNavigator: FhirModelNavigator,
   val strictMode: Boolean = false,
   val terminologyService: TerminologyService? = null,
+  val traceHandler: ((name: String, values: List<Any>) -> Unit)? = null,
   val context: Any? = null,
+  private val resource: Any? = context,
+  private val rootResource: Any? = resource,
   variables: Map<String, Any?> = emptyMap(),
   private val resolveReference: ((reference: String) -> Any?)? = null,
 ) : fhirpathBaseVisitor<Collection<Any>>() {
-  private val resource: Any? = context
   private val resourceType by lazy { fhirPathTypeResolver.resolveFromString("Resource") }
 
-  // The evaluated resource, the variables and the resources `resolveReference` has returned. The
+  // The context, `%resource`, `%rootResource`, the variables and the resources `resolveReference`
+  // has returned. The
   // container resource of each of their nodes is listed, by the node's class, when `resolve()`
   // first needs it.
   private val searchedResources =
-    (listOf(resource) + variables.values.flatMap { it as? Collection<*> ?: listOf(it) })
-      .filterNotNull()
-      .toMutableList()
+    mutableListOf<Any>().apply {
+      val candidates =
+        listOf(context, resource, rootResource) +
+          variables.values.flatMap { it as? Collection<*> ?: listOf(it) }
+      for (candidate in candidates.filterNotNull()) if (none { it === candidate }) add(candidate)
+    }
   private var indexedResourceCount = 0
   private val containers = mutableMapOf<KClass<*>, MutableList<Pair<Any, Any?>>>()
   private val contextStack = ArrayDeque<Collection<Any>>()
@@ -92,8 +93,6 @@ internal class FhirPathEvaluator(
   private val indexStack = ArrayDeque<Int>()
   private val totalStack = ArrayDeque<Collection<Any>>()
   private val variables = mutableMapOf<String, Any?>()
-  var traces: Map<String, List<TraceEntry>> = emptyMap()
-    private set
 
   @OptIn(ExperimentalTime::class) private var now: Instant = Clock.System.now()
 
@@ -360,7 +359,7 @@ internal class FhirPathEvaluator(
     return when {
       name == "context" -> context?.let { listOf(it) } ?: emptyList()
       name == "resource" -> resource?.let { listOf(it) } ?: emptyList()
-      name == "rootResource" -> resource?.let { listOf(it) } ?: emptyList()
+      name == "rootResource" -> rootResource?.let { listOf(it) } ?: emptyList()
       name == "sct" -> listOf("http://snomed.info/sct")
       name == "loinc" -> listOf("http://loinc.org")
       name == "ucum" -> listOf("http://unitsofmeasure.org")
@@ -527,6 +526,7 @@ internal class FhirPathEvaluator(
       "trace" -> {
         // See
         // [specification](https://hl7.org/fhirpath/STU3/en/#tracename--string--projection-this-index--any--collection).
+        val handler = traceHandler ?: return context
 
         // Logger label
         val name =
@@ -546,19 +546,7 @@ internal class FhirPathEvaluator(
           }
 
         // Convert to readable values for logging (e.g., FHIR String -> Kotlin String)
-        val readableValues = logValue.map { it.toFhirPathType(fhirPathTypeResolver) }
-
-        val parentExpr =
-          (ctx.getParent() as? fhirpathParser.InvocationExpressionContext)?.expression()?.text
-        val resourceType = contextStack.first().singleOrNull()?.let { it::class.simpleName } ?: ""
-        val basePath = if (parentExpr != null) "$resourceType.$parentExpr" else resourceType
-        val entries =
-          readableValues.mapIndexed { i, value ->
-            TraceEntry(value = value, path = "$basePath[$i]")
-          }
-        traces = traces + (name to (traces[name].orEmpty() + entries))
-
-        println("trace[$name]: ${entries.map { "${it.path}: ${it.value}" }}")
+        handler(name, logValue.map { it.toFhirPathType(fhirPathTypeResolver) })
 
         context
       }
@@ -745,8 +733,8 @@ internal class FhirPathEvaluator(
    * which that resource is contained in), or several if the same object is used in more than one.
    */
   private fun containerResources(item: Any): List<Any> {
-    // A string that is not in a resource (a literal, for example) uses the evaluated resource.
-    if (item is String) return listOfNotNull(resource?.takeIf(::isResource))
+    // A string that is not in a resource (a literal, for example) uses `%rootResource`.
+    if (item is String) return listOfNotNull(rootResource?.takeIf(::isResource))
     while (indexedResourceCount < searchedResources.size) {
       val searched = searchedResources[indexedResourceCount++]
       addContainers(searched, searched.takeIf(::isResource))
@@ -767,7 +755,7 @@ internal class FhirPathEvaluator(
   private fun addContainers(node: Any, container: Any?) {
     containers.getOrPut(node::class) { mutableListOf() } += node to container
     val contained = if (node === container) containedResources(node) else null
-    for (child in fhirModelNavigator.getUnwrappedChildren(node)) {
+    for (child in fhirModelNavigator.getAllChildren(node)) {
       val isContainer = isResource(child) && contained?.none { it === child } != false
       addContainers(child, if (isContainer) child else container)
     }

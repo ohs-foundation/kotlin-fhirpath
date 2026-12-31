@@ -25,6 +25,10 @@ tasks.withType<Test>().configureEach {
 
 configure<org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension> {
     jvmToolchain(21)
+    explicitApi()
+
+    @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
+    abiValidation { enabled.set(true) }
 
     jvm()
     wasmJs {
@@ -123,7 +127,7 @@ mavenPublishing {
         developers {
             developer {
                 id = "ohs-foundation"
-                name = "Open Heath Stack Foundation"
+                name = "Open Health Stack Foundation"
                 url = "https://ohs.dev/"
             }
         }

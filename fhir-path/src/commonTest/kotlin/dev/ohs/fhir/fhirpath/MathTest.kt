@@ -27,19 +27,22 @@ class MathTest {
 
   @Test
   fun `ceiling on Long value`() {
-    val result = fhirPathEngine.evaluateExpression("%val.ceiling()", null, mapOf("val" to 100L))
+    val result =
+      fhirPathEngine.evaluateExpression("%val.ceiling()", null, variables = mapOf("val" to 100L))
     assertEquals(listOf(100L), result.toList())
   }
 
   @Test
   fun `floor on Long value`() {
-    val result = fhirPathEngine.evaluateExpression("%val.floor()", null, mapOf("val" to 100L))
+    val result =
+      fhirPathEngine.evaluateExpression("%val.floor()", null, variables = mapOf("val" to 100L))
     assertEquals(listOf(100L), result.toList())
   }
 
   @Test
   fun `truncate on Long value`() {
-    val result = fhirPathEngine.evaluateExpression("%val.truncate()", null, mapOf("val" to 100L))
+    val result =
+      fhirPathEngine.evaluateExpression("%val.truncate()", null, variables = mapOf("val" to 100L))
     assertEquals(listOf(100L), result.toList())
   }
 

@@ -16,7 +16,9 @@
 
 package dev.ohs.fhir.fhirpath
 
-import dev.ohs.fhir.model.r4.Resource
+import dev.ohs.fhir.model.r4.MedicationRequest
+import dev.ohs.fhir.model.r4.PositiveInt
+import dev.ohs.fhir.model.r4.String as FhirString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.serialization.json.Json
@@ -27,7 +29,7 @@ private val jsonR4 = Json { ignoreUnknownKeys = true }
 
 // `Dosage` and `Timing` are complex types derived from `BackboneElement` in R4, and contain nested
 // elements (e.g. `Dosage.doseAndRate`, `Timing.repeat`) of their own.
-private val medicationRequest: Resource =
+private val medicationRequest: MedicationRequest =
   jsonR4.decodeFromString(
     """
       {
@@ -61,12 +63,15 @@ class DosageTest {
 
   @Test
   fun `navigates to dosage text`() {
-    assertEquals(listOf<Any>("1 capsule three times daily"), evaluate("dosageInstruction.text"))
+    assertEquals(
+      listOf<Any>(FhirString(value = "1 capsule three times daily")),
+      evaluate("dosageInstruction.text"),
+    )
   }
 
   @Test
   fun `navigates to dosage route`() {
-    assertEquals(listOf<Any>("oral"), evaluate("dosageInstruction.route.text"))
+    assertEquals(listOf<Any>(FhirString(value = "oral")), evaluate("dosageInstruction.route.text"))
   }
 
   @Test
@@ -77,7 +82,7 @@ class DosageTest {
       evaluate("dosageInstruction.doseAndRate.dose.ofType(Quantity).value = 250"),
     )
     assertEquals(
-      listOf<Any>("mg"),
+      listOf<Any>(FhirString(value = "mg")),
       evaluate("dosageInstruction.doseAndRate.dose.ofType(Quantity).unit"),
     )
   }
@@ -89,9 +94,18 @@ class DosageTest {
 
   @Test
   fun `navigates to timing`() {
-    assertEquals(listOf<Any>("TID"), evaluate("dosageInstruction.timing.code.text"))
-    assertEquals(listOf<Any>(3), evaluate("dosageInstruction.timing.repeat.frequency"))
-    assertEquals(listOf<Any>("d"), evaluate("dosageInstruction.timing.repeat.periodUnit"))
+    assertEquals(
+      listOf<Any>(FhirString(value = "TID")),
+      evaluate("dosageInstruction.timing.code.text"),
+    )
+    assertEquals(
+      listOf<Any>(PositiveInt(value = 3)),
+      evaluate("dosageInstruction.timing.repeat.frequency"),
+    )
+    assertEquals(
+      listOf<Any>(medicationRequest.dosageInstruction.single().timing!!.repeat!!.periodUnit!!),
+      evaluate("dosageInstruction.timing.repeat.periodUnit"),
+    )
     assertEquals(listOf<Any>(2), evaluate("dosageInstruction.timing.children().count()"))
   }
 }

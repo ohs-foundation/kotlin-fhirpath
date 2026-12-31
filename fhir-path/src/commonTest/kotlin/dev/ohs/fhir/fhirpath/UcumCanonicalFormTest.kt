@@ -16,14 +16,20 @@
 
 package dev.ohs.fhir.fhirpath
 
+import dev.ohs.fhir.fhirpath.types.FhirPathDecimal
 import dev.ohs.fhir.fhirpath.types.FhirPathQuantity
-import dev.ohs.fhir.fhirpath.types.toFhirPathDecimal
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+private val fhirPathEngine = FhirPathEngine.forR4()
+
+@OptIn(InternalFhirPathApi::class)
 class UcumCanonicalFormTest {
   private fun quantity(value: Int, unit: String) =
-    FhirPathQuantity(value = value.toFhirPathDecimal(), unit = unit)
+    FhirPathQuantity(value = FhirPathDecimal.fromInt(value), unit = unit)
+
+  private fun evaluate(expression: String) =
+    fhirPathEngine.evaluateExpression(expression, null).toList()
 
   @Test fun baseUnit() = assertEquals(quantity(1, "'g'"), quantity(1, "'g'").toEqualCanonicalized())
 
@@ -50,4 +56,105 @@ class UcumCanonicalFormTest {
   @Test
   fun variableCalendarDurationEquivalentCanonicalized() =
     assertEquals(quantity(31_557_600, "'s'"), quantity(1, "year").toEquivalentCanonicalized())
+
+  @Test
+  fun monthAndYearHaveDistinctScalars() {
+    assertEquals(listOf(false), evaluate("1 'mo' = 1 'a'"))
+    assertEquals(listOf(true), evaluate("12 'mo' = 1 'a'"))
+    assertEquals(listOf(false), evaluate("1 month ~ 1 year"))
+    assertEquals(listOf(true), evaluate("12 months ~ 1 year"))
+    assertEquals(quantity(2_629_800, "'s'"), quantity(1, "'mo'").toEqualCanonicalized())
+  }
+
+  @Test
+  fun decimalScalarsAvoidIntermediateFloatingPointDrift() {
+    assertEquals(listOf(true), evaluate("1000 'L' = 1 'm3'"))
+    assertEquals(listOf(true), evaluate("1 '[in_i]' = 2.54 'cm'"))
+    assertEquals(listOf(true), evaluate("1000 'mg' = 1 'g'"))
+  }
+
+  @Test
+  fun customaryMassAndVolumeUnitsUseCorrectScalars() {
+    assertEquals(listOf(false), evaluate("1 '[oz_av]' = 1 '[lb_av]'"))
+    assertEquals(listOf(true), evaluate("16 '[oz_av]' = 1 '[lb_av]'"))
+    assertEquals(listOf(false), evaluate("1 '[tsp_us]' = 1 '[gal_us]'"))
+    assertEquals(listOf(true), evaluate("3 '[tsp_us]' = 1 '[tbs_us]'"))
+    assertEquals(listOf(true), evaluate("768 '[tsp_us]' = 1 '[gal_us]'"))
+  }
+
+  @Test
+  fun componentExponentsApplyToPositiveAndNegativePowers() {
+    assertEquals(
+      FhirPathQuantity(value = FhirPathDecimal.fromString("0.00064516"), unit = "'m2'"),
+      quantity(1, "'[sin_i]'").toEqualCanonicalized(),
+    )
+    assertEquals(
+      FhirPathQuantity(value = FhirPathDecimal.fromString("0.000016387064"), unit = "'m3'"),
+      quantity(1, "'[cin_i]'").toEqualCanonicalized(),
+    )
+    // Farad = C / V; V has canonical scalar 1000, so dividing by V scales by 10^-3.
+    assertEquals(
+      FhirPathQuantity(value = FhirPathDecimal.fromString("0.001"), unit = "'C2.g-1.m-2.s2'"),
+      quantity(1, "'F'").toEqualCanonicalized(),
+    )
+    assertEquals(listOf(true), evaluate("1 'F' = (1 'C' / 1 'V')"))
+  }
+
+  @Test
+  fun percentAndMoleScalarsAreCorrect() {
+    assertEquals(listOf(true), evaluate("50 '%' = 0.5 '1'"))
+    assertEquals(
+      FhirPathQuantity(
+        value = FhirPathDecimal.fromString("602214076000000000000000"),
+        unit = "'1'",
+      ),
+      quantity(1, "'mol'").toEqualCanonicalized(),
+    )
+  }
+
+  @Test
+  fun exactUnitCodesMatchBeforePrefixStripping() {
+    assertEquals(listOf(true), evaluate("1 'bar' = 100000 'Pa'"))
+    assertEquals(listOf(true), evaluate("1 'kPa' = 1000 'Pa'"))
+    assertEquals(listOf(true), evaluate("1 'daL' = 10 'L'"))
+    assertEquals(listOf(true), evaluate("1 'atm' > 1 'bar'"))
+    assertEquals(listOf(false), evaluate("(1 'Pa').comparable(1 's')"))
+    assertEquals(listOf(false), evaluate("(1 'cd').comparable(1 's')"))
+    assertEquals(listOf(false), evaluate("(1 'lm').comparable(1 's')"))
+  }
+
+  @Test
+  fun specialUnitsAreIrreducibleAndSupportMetricPrefixesWhereMetric() {
+    // Non-linear special unit conversions (e.g. Cel <-> [degF] <-> K) are not yet implemented, so
+    // each special unit remains an irreducible dimension rather than collapsing to an empty base.
+    assertEquals(listOf(false), evaluate("(37 'Cel').comparable(98.6 '[degF]')"))
+    assertEquals(emptyList(), evaluate("37 'Cel' = 37 '[degF]'"))
+    assertEquals(listOf(false), evaluate("(7 '[pH]').comparable(7 'Cel')"))
+    assertEquals(listOf(true), evaluate("10 'dB' = 1 'B'"))
+  }
+
+  @Test
+  fun arbitraryUnitsPreserveDistinctDimensionsAndAllowMetricPrefixesWhereMetric() {
+    assertEquals(listOf(true), evaluate("1 '[iU]' = 1 '[IU]'"))
+    assertEquals(listOf(true), evaluate("1 'm[iU]' = 0.001 '[iU]'"))
+    assertEquals(listOf(false), evaluate("(1 '[iU]').comparable(1 'bit')"))
+    assertEquals(listOf(false), evaluate("(1 '[iU]').comparable(1 '[CFU]')"))
+    assertEquals(quantity(1, "'[arb'U]'"), quantity(1, "'[arb'U]'").toEqualCanonicalized())
+  }
+
+  @Test
+  fun onlyOuterQuotesAreRemovedFromUnitCodes() {
+    // Arcminute (`'`) and arcsecond (`''`) are themselves made of apostrophes.
+    assertEquals("'rad'", quantity(1, "'''").toEqualCanonicalized().unit)
+    assertEquals("'rad'", quantity(1, "''''").toEqualCanonicalized().unit)
+  }
+
+  @Test
+  fun nonMetricUnitsRejectPrefixes() {
+    assertEquals(listOf(true), evaluate("'1 \\'kPa\\''.convertsToQuantity()"))
+    assertEquals(listOf(false), evaluate("'1 \\'k[lb_av]\\''.convertsToQuantity()"))
+    assertEquals(listOf(false), evaluate("'1 \\'k%\\''.convertsToQuantity()"))
+    assertEquals(listOf(false), evaluate("(1 'k[lb_av]').comparable(1 '[lb_av]')"))
+    assertEquals(emptyList(), evaluate("1 'k[lb_av]' = 1000 '[lb_av]'"))
+  }
 }

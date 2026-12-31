@@ -1,0 +1,10 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, js, wasmJs, wasmWasi]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <kotlin-fhirpath:fhir-path-r5>
+final fun (dev.ohs.fhir.fhirpath.terminology/TerminologyService.Companion).dev.ohs.fhir.fhirpath/forR5(kotlin.collections/Collection<dev.ohs.fhir.model.r5/ValueSet>): dev.ohs.fhir.fhirpath.terminology/TerminologyService // dev.ohs.fhir.fhirpath/forR5|forR5@dev.ohs.fhir.fhirpath.terminology.TerminologyService.Companion(kotlin.collections.Collection<dev.ohs.fhir.model.r5.ValueSet>){}[0]
+final fun (dev.ohs.fhir.fhirpath/FhirPathEngine.Companion).dev.ohs.fhir.fhirpath/forR5(kotlin/Function1<dev.ohs.fhir.fhirpath/FhirPathEngine.Config, kotlin/Unit> = ...): dev.ohs.fhir.fhirpath/FhirPathEngine // dev.ohs.fhir.fhirpath/forR5|forR5@dev.ohs.fhir.fhirpath.FhirPathEngine.Companion(kotlin.Function1<dev.ohs.fhir.fhirpath.FhirPathEngine.Config,kotlin.Unit>){}[0]

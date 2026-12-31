@@ -19,8 +19,11 @@ package dev.ohs.fhir.fhirpath.codegen.ucum
 import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.FunSpec
+import com.squareup.kotlinpoet.KModifier
+import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.PropertySpec
 import com.squareup.kotlinpoet.TypeSpec
+import com.squareup.kotlinpoet.asClassName
 import dev.ohs.fhir.fhirpath.codegen.ucum.schema.Root
 import nl.adaptivity.xmlutil.serialization.XML
 import org.gradle.api.DefaultTask
@@ -60,7 +63,7 @@ abstract class UcumHelperGenerationTask : DefaultTask() {
         .replace(Regex("<function[\\s\\S]*?/>"), "") // Remove functions
     val root = XML.decodeFromString<Root>(ucumEssenceXmlContent)
 
-    FileSpec.builder(packageName.get(), "Ucum")
+    FileSpec.builder(packageNameString, "Ucum")
       .addPrefixEnum(packageNameString, root)
       .addBaseUnitEnum(packageNameString, root)
       .addUnitEnum(packageNameString, root)
@@ -74,6 +77,7 @@ private fun FileSpec.Builder.addPrefixEnum(packageName: String, root: Root): Fil
     val prefixClassName = ClassName(packageName, "Prefix")
     addType(
       TypeSpec.enumBuilder(prefixClassName)
+        .addModifiers(KModifier.INTERNAL)
         .primaryConstructor(
           FunSpec.constructorBuilder()
             .addParameter("code", String::class)
@@ -95,17 +99,7 @@ private fun FileSpec.Builder.addPrefixEnum(packageName: String, root: Root): Fil
             )
           }
         }
-        .addType(
-          TypeSpec.companionObjectBuilder()
-            .addFunction(
-              FunSpec.builder("fromString")
-                .addParameter("value", String::class)
-                .returns(prefixClassName.copy(nullable = true))
-                .addStatement("return entries.find { it.code == value }")
-                .build()
-            )
-            .build()
-        )
+        .addFromStringCompanion(prefixClassName)
         .build()
     )
   }
@@ -115,6 +109,7 @@ private fun FileSpec.Builder.addBaseUnitEnum(packageName: String, root: Root): F
     val baseUnitClassName = ClassName(packageName, "BaseUnit")
     addType(
       TypeSpec.enumBuilder(baseUnitClassName)
+        .addModifiers(KModifier.INTERNAL)
         .primaryConstructor(
           FunSpec.constructorBuilder().addParameter("code", String::class).build()
         )
@@ -129,17 +124,7 @@ private fun FileSpec.Builder.addBaseUnitEnum(packageName: String, root: Root): F
             )
           }
         }
-        .addType(
-          TypeSpec.companionObjectBuilder()
-            .addFunction(
-              FunSpec.builder("fromString")
-                .addParameter("value", String::class)
-                .returns(baseUnitClassName.copy(nullable = true))
-                .addStatement("return entries.find { it.code == value }")
-                .build()
-            )
-            .build()
-        )
+        .addFromStringCompanion(baseUnitClassName)
         .build()
     )
   }
@@ -151,16 +136,36 @@ private fun FileSpec.Builder.addUnitEnum(packageName: String, root: Root): FileS
 
     addType(
       TypeSpec.enumBuilder(unitClassName)
+        .addModifiers(KModifier.INTERNAL)
+        .addKdoc(
+          """
+          |A UCUM unit from `ucum-essence.xml`, pre-reduced to its canonical form.
+          |
+          |- [code]: the case-sensitive UCUM code (e.g. `N`).
+          |- [base]: the canonical unit string: irreducible unit codes with integer exponents, sorted
+          |  alphabetically and joined by `.` (e.g. `g.m.s-2`), or `1` if dimensionless.
+          |- [scalar]: the factor converting a value in this unit to [base] (`1 N = 1000 g.m.s-2`).
+          |- [isMetric]: whether metric prefixes may be applied (e.g. `kN`).
+          |
+          |Non-linear special units (e.g. `Cel`, `[degF]`) and root arbitrary units (e.g. `[iU]`)
+          |cannot be reduced, so they use their own code as [base] with a [scalar] of `1`.
+          |"""
+            .trimMargin()
+        )
         .primaryConstructor(
           FunSpec.constructorBuilder()
             .addParameter("code", String::class)
             .addParameter("base", String::class)
             .addParameter("scalar", Double::class)
+            .addParameter("isMetric", Boolean::class)
             .build()
         )
         .addProperty(PropertySpec.builder("code", String::class).initializer("code").build())
         .addProperty(PropertySpec.builder("base", String::class).initializer("base").build())
         .addProperty(PropertySpec.builder("scalar", Double::class).initializer("scalar").build())
+        .addProperty(
+          PropertySpec.builder("isMetric", Boolean::class).initializer("isMetric").build()
+        )
         .apply {
           // Generate unique enum names for units
           val nameToUnitMap =
@@ -177,34 +182,45 @@ private fun FileSpec.Builder.addUnitEnum(packageName: String, root: Root): FileS
               .toMap()
           for ((name, unit) in nameToUnitMap) {
             val code = unit.Code
-            val canonicalRepresentation = ucumUnitCanonicalizer.canonicalize(code)
+            val canonicalUnit = ucumUnitCanonicalizer.canonicalize(code)
             addEnumConstant(
               name,
               TypeSpec.anonymousClassBuilder()
                 .addSuperclassConstructorParameter("%S", code)
-                .addSuperclassConstructorParameter(
-                  "%S",
-                  canonicalRepresentation?.getBaseUnitString() ?: "",
-                )
-                .addSuperclassConstructorParameter("%L", canonicalRepresentation?.scalar ?: 1)
+                .addSuperclassConstructorParameter("%S", canonicalUnit.toUnitString())
+                .addSuperclassConstructorParameter("%L", canonicalUnit.scalar.toDouble())
+                .addSuperclassConstructorParameter("%L", unit.isMetricUnit)
                 .build(),
             )
           }
         }
-        .addType(
-          TypeSpec.companionObjectBuilder()
-            .addFunction(
-              FunSpec.builder("fromString")
-                .addParameter("value", String::class)
-                .returns(unitClassName.copy(nullable = true))
-                .addStatement("return entries.find { it.code == value }")
-                .build()
-            )
-            .build()
-        )
+        .addFromStringCompanion(unitClassName)
         .build()
     )
   }
+
+/** Generates a `companion object` with a map-backed `fromString(value)` lookup by `code`. */
+private fun TypeSpec.Builder.addFromStringCompanion(enumClassName: ClassName): TypeSpec.Builder =
+  addType(
+    TypeSpec.companionObjectBuilder()
+      .addProperty(
+        PropertySpec.builder(
+            "byCode",
+            Map::class.asClassName().parameterizedBy(String::class.asClassName(), enumClassName),
+            KModifier.PRIVATE,
+          )
+          .initializer("entries.associateBy { it.code }")
+          .build()
+      )
+      .addFunction(
+        FunSpec.builder("fromString")
+          .addParameter("value", String::class)
+          .returns(enumClassName.copy(nullable = true))
+          .addStatement("return byCode[value]")
+          .build()
+      )
+      .build()
+  )
 
 /**
  * Sanitizes the unit name for enum generation:

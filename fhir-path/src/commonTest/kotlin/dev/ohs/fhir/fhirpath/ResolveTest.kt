@@ -120,7 +120,10 @@ class ResolveTest {
     }
 
   private fun ids(expression: String, resource: Resource?) =
-    fhirPathEngine.evaluateExpression(expression, resource).toList()
+    fhirPathEngine.evaluateExpression(expression, resource).values()
+
+  /** The items of a result, with the value of a FHIR string in place of the FHIR string. */
+  private fun Collection<Any>.values() = map { (it as? FhirString)?.value ?: it }
 
   @Test
   fun `resolves a contained resource without calling resolveReference`() {
@@ -128,6 +131,18 @@ class ResolveTest {
       listOf("p1"),
       ids("Observation.subject.resolve().id", observation("""{"reference": "#p1"}""")),
     )
+    assertEquals(emptyList(), calls)
+  }
+
+  @Test
+  fun `resolves a contained resource when the context is an element of the resource`() {
+    val observation = observation("""{"reference": "#p1"}""") as Observation
+    listOf("resolve().id", "'#p1'.resolve().id").forEach {
+      assertEquals(
+        listOf("p1"),
+        fhirPathEngine.evaluateExpression(it, observation.subject, resource = observation).toList(),
+      )
+    }
     assertEquals(emptyList(), calls)
   }
 
@@ -187,8 +202,8 @@ class ResolveTest {
     val current = medicationRequest("warfarin")
     fun resolve(expression: String, variable: Any) =
       fhirPathEngine
-        .evaluateExpression(expression, evaluated, mapOf("current" to variable))
-        .toList()
+        .evaluateExpression(expression, evaluated, variables = mapOf("current" to variable))
+        .values()
 
     val resolved = "medication.resolve().code.text"
     assertEquals(listOf("amoxicillin"), resolve(resolved, current))
@@ -209,7 +224,7 @@ class ResolveTest {
         .evaluateExpression(
           "%reference.resolve()",
           observation("""{"reference": "#p1"}"""),
-          mapOf("reference" to Reference(reference = FhirString(value = "#p1"))),
+          variables = mapOf("reference" to Reference(reference = FhirString(value = "#p1"))),
         )
         .toList(),
     )
@@ -288,7 +303,7 @@ class ResolveTest {
     listOf(expression, "%patient.generalPractitioner.resolve().id").forEach {
       assertEquals(
         listOf("pr1"),
-        fhirPathEngine.evaluateExpression(it, observation, variables).toList(),
+        fhirPathEngine.evaluateExpression(it, observation, variables = variables).toList(),
       )
     }
   }
@@ -319,7 +334,7 @@ class ResolveTest {
         .evaluateExpression(
           "%patient.contained.target.resolve().id",
           patient("p5"),
-          mapOf("patient" to patient("p6")),
+          variables = mapOf("patient" to patient("p6")),
         )
         .toList(),
     )

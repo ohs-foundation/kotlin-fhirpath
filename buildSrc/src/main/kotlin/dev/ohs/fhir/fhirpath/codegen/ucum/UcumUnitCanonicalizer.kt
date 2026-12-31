@@ -16,178 +16,199 @@
 
 package dev.ohs.fhir.fhirpath.codegen.ucum
 
-import dev.ohs.fhir.fhirpath.codegen.ucum.schema.BaseUnit
 import dev.ohs.fhir.fhirpath.codegen.ucum.schema.Root
-import kotlin.math.pow
+import dev.ohs.fhir.fhirpath.codegen.ucum.schema.Unit as UcumSchemaUnit
+import java.math.BigDecimal
+import java.math.MathContext
 
 /**
- * Separates unit components in the unit expression.
+ * Splits a UCUM definition expression into components while keeping each leading `.` or `/`
+ * operator attached to its immediately following term (e.g. `[pi]/4.[mil_i]2` -> `["[pi]", "/4",
+ * ".[mil_i]2"]`).
  *
- * For example, `F/m` will be separated into `F` and `/m`.
+ * In UCUM syntax, `.` and `/` have equal precedence and associate left-to-right, so `/` inverts
+ * only the single term immediately after it.
  */
 private val UNIT_COMPONENT_SEPARATOR = Regex("(?=[./])")
 
-/**
- * Represents the original unit component in the UCUM specification. For example, the Newtonian
- * constant of gravitation `[G]` is defined in the UCUM specification with the unit string
- * `m3.kg-1.s-2` which includes 3 unit components:
- * - unit `m` with the scalar 1 and power 3
- * - unit `g` with the scalar 1000 and power -1
- * - unit `s` with the scalar 1 and power -2
- *
- * Notice that the unit `kg` is already deconstructed as the prefix k (generating the scalar 1000,
- * which is represented as power of 10 in the unit component) and the unit `g`.
- *
- * N.B. Unlike [CanonicalUnitRepresentation], the units used in this data class do not have to be
- * base units.
- */
-data class UnitComponent(val scalarAsPowerOfTen: Int, val code: String, val power: Int)
+private val MATH_CONTEXT = MathContext.DECIMAL128
 
 /**
- * Represents a unit using a scalar and a map of base units to their exponents.
+ * Canonical form of a UCUM unit: a conversion [scalar] and a map of irreducible unit codes to their
+ * integer [exponents].
  *
  * For example, the Newtonian constant of gravitation `[G]` is defined in the UCUM specification by
- * the scalar value `6.67430e-11` and the unit string `m3.kg-1.s-2`.
+ * the scalar value `6.67430e-11` and the unit string `m3.kg-1.s-2`. Its canonical form has [scalar]
+ * `6.67430e-14` (`6.67430e-11 * 10^-3`) and [exponents] `{"m": 3, "g": -1, "s": -2}`.
  *
- * Its canonical representation has the scalar value `6.67430e-14` and the base units `{m=3, g=-1,
- * s=-2}`: derived units and prefixes are resolved to base units (`kg-1` becomes `g` with exponent
- * `-1`), and the scalar value is adjusted accordingly (6.67430e-11 * 10^-3 = 6.67430e-14).
+ * Dimensionless units (such as `%` or `mol`) have empty [exponents] and format as `"1"`. Special
+ * (non-linear, e.g. `Cel`, `[degF]`, `[pH]`) and root arbitrary units (e.g. `[iU]`, `[arb'U]`)
+ * retain their own code as an irreducible dimension so incompatible units are never equated.
  */
-internal data class CanonicalUnitRepresentation(
-  val baseUnits: Map<BaseUnit, Int>,
-  val scalar: Double,
-) {
+internal data class CanonicalUnit(val exponents: Map<String, Int>, val scalar: BigDecimal) {
+  operator fun times(other: CanonicalUnit): CanonicalUnit {
+    val combined = exponents.toMutableMap()
+    for ((code, power) in other.exponents) {
+      combined[code] = (combined[code] ?: 0) + power
+    }
+    return CanonicalUnit(
+      exponents = combined.filterValues { it != 0 },
+      scalar = scalar.multiply(other.scalar, MATH_CONTEXT),
+    )
+  }
+
   /**
-   * Reconstitutes the canonical base unit string from [baseUnits] (e.g., `g-1.m3.s-2` for `[G]`).
-   * - Base unit components are sorted alphabetically by code (`g`, `m`, `s`) for a deterministic
-   *   representation.
-   * - An exponent of `1` is omitted, matching UCUM's own tables (e.g., `g`, `m.s-2`).
-   *
-   * This makes quantity comparison possible: two quantities with units that have the same base unit
-   * string can be compared after applying the scalars to the quantity values respectively.
+   * Raises this unit to an integer [exponent]. Negative exponents invert the unit (e.g. `/s2` is
+   * `s.pow(-2)`); unlike `BigDecimal.pow(Int)`, `BigDecimal.pow(Int, MathContext)` supports them.
    */
-  fun getBaseUnitString() =
-    baseUnits.entries
-      .sortedBy { it.key.Code } // Sort the units for deterministic output
-      .joinToString(".") { (baseUnit, power) ->
-        if (power == 1) baseUnit.Code else "${baseUnit.Code}$power"
-      }
+  fun pow(exponent: Int): CanonicalUnit =
+    CanonicalUnit(
+      exponents = exponents.mapValues { (_, power) -> power * exponent }.filterValues { it != 0 },
+      scalar = scalar.pow(exponent, MATH_CONTEXT),
+    )
+
+  /** Applies a metric prefix (e.g. `k` is `10^3`) exactly, by shifting the decimal point. */
+  fun scaleByPowerOfTen(powerOfTen: Int): CanonicalUnit =
+    copy(scalar = scalar.scaleByPowerOfTen(powerOfTen))
+
+  /**
+   * Formats [exponents] into a canonical UCUM unit string (e.g., `g-1.m3.s-2` for `[G]`, or `1` for
+   * dimensionless units).
+   * - Components are sorted alphabetically by code (`g`, `m`, `s`) for deterministic output.
+   * - An exponent of `1` is omitted, matching UCUM's own tables (e.g., `g`, `m.s-2`).
+   */
+  fun toUnitString(): String {
+    if (exponents.isEmpty()) return "1"
+    return exponents.entries
+      .sortedBy { it.key }
+      .joinToString(".") { (code, power) -> if (power == 1) code else "$code$power" }
+  }
+
+  companion object {
+    fun irreducible(code: String): CanonicalUnit = CanonicalUnit(mapOf(code to 1), BigDecimal.ONE)
+
+    fun dimensionless(scalar: BigDecimal): CanonicalUnit = CanonicalUnit(emptyMap(), scalar)
+  }
 }
 
+/**
+ * Resolves `<unit>` definitions from `ucum-essence.xml` into their [CanonicalUnit] forms using
+ * [MathContext.DECIMAL128] arithmetic and memoization.
+ *
+ * Recursion terminates at irreducible units:
+ * - the 7 UCUM `<base-unit>` entries (`m`, `s`, `g`, `rad`, `K`, `C`, `cd`),
+ * - non-linear special units (`isSpecial="yes"`, e.g. `Cel`, `[degF]`, `[pH]`), and
+ * - root arbitrary units (`isArbitrary="yes"` with `Unit="1"`, e.g. `[iU]`, `[arb'U]`; aliases such
+ *   as `[IU] = 1 [iU]` still reduce to their root arbitrary unit).
+ */
 internal class UcumUnitCanonicalizer(root: Root) {
-  private val prefixMap = root.prefixes.associateBy { it.Code }
-  private val baseUnitMap = root.baseUnits.associateBy { it.Code }
   private val unitMap = root.units.associateBy { it.Code }
+  // Ordered longest-first so codes and prefixes match greedily (e.g. `mo_g` before `mo`, `da`
+  // before
+  // `d`).
+  private val sortedUnitCodes =
+    (root.baseUnits.map { it.Code } + unitMap.keys).sortedByDescending { it.length }
+  private val sortedMetricUnitCodes =
+    (root.baseUnits.map { it.Code } + unitMap.values.filter { it.isMetricUnit }.map { it.Code })
+      .sortedByDescending { it.length }
+  private val sortedPrefixes =
+    root.prefixes.filter { it.power != null }.sortedByDescending { it.Code.length }
+
+  /** Memoized canonical units, pre-seeded with all irreducible units. */
+  private val cache = mutableMapOf<String, CanonicalUnit>()
 
   init {
-    // Parse the unit string to generate unit components (transient field)
-    for (unit in unitMap.values) {
-      unit.components =
-        unit.value.Unit!!
-          .split(UNIT_COMPONENT_SEPARATOR)
-          .filterNot { it.isBlank() }
-          .mapNotNull { it.toUnitComponent() }
-    }
-  }
-
-  /** Used for dynamic programming memorization. */
-  private val cache = mutableMapOf<String, CanonicalUnitRepresentation>()
-
-  init {
-    // Add all base units to the cache
     for (baseUnit in root.baseUnits) {
-      cache[baseUnit.Code] = CanonicalUnitRepresentation(mapOf(baseUnit to 1), 1.0)
+      cache[baseUnit.Code] = CanonicalUnit.irreducible(baseUnit.Code)
+    }
+    for (unit in root.units) {
+      if (unit.isIrreducible()) {
+        cache[unit.Code] = CanonicalUnit.irreducible(unit.Code)
+      }
     }
   }
 
-  fun canonicalize(code: String): CanonicalUnitRepresentation? {
+  fun canonicalize(code: String): CanonicalUnit {
     cache[code]?.let {
       return it
     }
 
-    // We can safely return since base units are already in the cache
-    val unit = unitMap[code] ?: return null
+    val unit = checkNotNull(unitMap[code]) { "Unknown UCUM unit '$code'" }
+    val initialScalar = unit.value.value?.let(::BigDecimal) ?: BigDecimal.ONE
+    val unitExpression =
+      checkNotNull(unit.value.Unit) { "Missing unit expression for UCUM unit '${unit.Code}'" }
 
-    var scalar = unit.value.value?.toDouble() ?: 1.0
-    val baseUnits = mutableMapOf<BaseUnit, Int>()
-
-    for (component in unit.components) {
-      val canonicalUnitRepresentation = canonicalize(component.code) ?: return null
-      for (baseUnit in canonicalUnitRepresentation.baseUnits.entries) {
-        baseUnits[baseUnit.key] =
-          baseUnits.getOrPut(baseUnit.key) { 0 } + baseUnit.value * component.power
+    return unitExpression
+      .split(UNIT_COMPONENT_SEPARATOR)
+      .filterNot { it.isBlank() }
+      .fold(CanonicalUnit.dimensionless(initialScalar)) { acc, component ->
+        acc * resolveComponent(component, unit.Code)
       }
+      .also { cache[code] = it }
+  }
 
-      // Apply the scalar of the component to the result
-      scalar *= canonicalUnitRepresentation.scalar
-      // Apply the prefix scalar to the result (e.g. the `k` in kg^2 results in a 10^6 scalar)
-      scalar *= 10.0.pow(component.scalarAsPowerOfTen.toDouble()).pow(component.power)
+  /**
+   * Resolves a single UCUM expression component (e.g. `m`, `Hz`, `/s2`, `kg-1`, `/12`) into its
+   * [CanonicalUnit], applying any leading `/` inversion, metric prefix, and integer exponent.
+   */
+  private fun resolveComponent(component: String, ownerCode: String): CanonicalUnit {
+    val (sign, term) = component.stripOperator()
+    val (unit, power) =
+      resolveExactUnit(term)
+        ?: resolveNumber(term)
+        ?: resolvePrefixedMetricUnit(term)
+        ?: error("Failed to parse UCUM component '$component' in unit '$ownerCode'")
+    return unit.pow(power * sign)
+  }
+
+  private fun resolveExactUnit(term: String): Pair<CanonicalUnit, Int>? =
+    term.parseCodeAndPower(sortedUnitCodes)?.let { (code, power) -> canonicalize(code) to power }
+
+  private fun resolveNumber(term: String): Pair<CanonicalUnit, Int>? =
+    term.toBigDecimalOrNull()?.let { number -> CanonicalUnit.dimensionless(number) to 1 }
+
+  private fun resolvePrefixedMetricUnit(term: String): Pair<CanonicalUnit, Int>? {
+    for (prefix in sortedPrefixes) {
+      if (!term.startsWith(prefix.Code)) continue
+      val (code, power) =
+        term.removePrefix(prefix.Code).parseCodeAndPower(sortedMetricUnitCodes) ?: continue
+      return canonicalize(code).scaleByPowerOfTen(prefix.power!!) to power
+    }
+    return null
+  }
+
+  /**
+   * Strips the leading `.` or `/` operator and returns `(sign, term)` where `sign` is `1` for `.`
+   * or no operator, and `-1` for `/`.
+   */
+  private fun String.stripOperator(): Pair<Int, String> =
+    when {
+      startsWith(".") -> 1 to removePrefix(".")
+      startsWith("/") -> -1 to removePrefix("/")
+      else -> 1 to this
     }
 
-    val result = CanonicalUnitRepresentation(baseUnits.filterValues { it != 0 }, scalar)
-    cache[code] = result
-    return result
-  }
-
   /**
-   * Converts a unit component in the unit string to a [UnitComponent] if it is valid. Otherwise,
-   * returns null.
-   *
-   * Examples of valid unit components:
-   * - m (base unit)
-   * - Hz (derived unit)
-   * - [c] (unit code with [])
-   * - .m (dot separator)
-   * - /m (inverse)
-   * - m2 (power)
-   * - km (prefix k)
-   * - .km2
+   * Matches [this] as `<code><optional integer power>` against [candidateCodes] (ordered longest
+   * first).
    */
-  private fun String.toUnitComponent(): UnitComponent? {
-    val (sign, term) = stripOperator()
-
-    prefixMap
-      .filter { term.startsWith(it.key) }
-      .forEach { prefix ->
-        val termWithoutPrefix = term.removePrefix(prefix.key)
-        val (code, power) = termWithoutPrefix.toUnitAndPower() ?: return@forEach
-        return UnitComponent(prefix.value.power!!, code, power * sign)
+  private fun String.parseCodeAndPower(candidateCodes: List<String>): Pair<String, Int>? {
+    for (code in candidateCodes) {
+      if (!startsWith(code)) continue
+      val power = removePrefix(code)
+      if (power.isBlank()) return code to 1
+      power.toIntOrNull()?.let {
+        return code to it
       }
-    val (code, power) = term.toUnitAndPower() ?: return null
-    return UnitComponent(0, code, power * sign)
-  }
-
-  /**
-   * Strips the prefix `.` or `/` and returns the sign (1 for `.` or no prefix, and -1 for `/`) and
-   * the rest of the string.
-   */
-  private fun String.stripOperator(): Pair<Int, String> {
-    if (startsWith(".")) return 1 to removePrefix(".")
-    if (startsWith("/")) return -1 to removePrefix("/")
-    return 1 to this
-  }
-
-  /**
-   * Converts the string to a unit code and a power if it is valid. Otherwise, returns null.
-   *
-   * For example:
-   * - "m" -> "m" to 1
-   * - "m2" -> "m" to 2
-   * - "m-1" -> "m" to -1
-   * - "invalid" -> null
-   */
-  private fun String.toUnitAndPower(): Pair<String, Int>? {
-    (baseUnitMap.keys + unitMap.keys)
-      .filter { startsWith(it) }
-      .forEach { code ->
-        val power = removePrefix(code)
-        if (power.isBlank()) {
-          return code to 1
-        }
-        power.toIntOrNull()?.let {
-          return code to it
-        }
-      }
+    }
     return null
   }
 }
+
+/**
+ * Non-linear special units (e.g. `Cel`, `[degF]`, `[pH]`, `Np`, `B`) and root arbitrary units (e.g.
+ * `[iU]`, `[arb'U]`, `[CFU]`, defined against `"1"` rather than aliasing another unit like `[IU]`
+ * -> `[iU]`) cannot be reduced to SI base units and act as their own irreducible dimension.
+ */
+private fun UcumSchemaUnit.isIrreducible(): Boolean =
+  isSpecialUnit || (isArbitraryUnit && value.Unit == "1")

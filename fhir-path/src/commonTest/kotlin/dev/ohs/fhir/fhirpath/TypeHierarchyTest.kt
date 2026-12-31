@@ -179,16 +179,16 @@ class TypeHierarchyTest {
   @Test
   fun `as and ofType match subtypes per FHIRPath STU3 specification`() {
     val paramsR4 = json.decodeFromString<dev.ohs.fhir.model.r4.Resource>(PARAMETERS_JSON)
-    val patientR4 = json.decodeFromString<dev.ohs.fhir.model.r4.Resource>(PATIENT_JSON)
+    val patientR4 = json.decodeFromString<dev.ohs.fhir.model.r4.Patient>(PATIENT_JSON)
 
     assertEquals(1, engineR4.evaluateExpression("parameter.value.as(Quantity)", paramsR4).size)
     assertEquals(1, engineR4.evaluateExpression("parameter.value.ofType(Quantity)", paramsR4).size)
     assertEquals(
-      listOf("male"),
+      listOf(patientR4.gender!!),
       engineR4.evaluateExpression("gender.as(string)", patientR4).toList(),
     )
     assertEquals(
-      listOf("male"),
+      listOf(patientR4.gender!!),
       engineR4.evaluateExpression("gender.ofType(string)", patientR4).toList(),
     )
 

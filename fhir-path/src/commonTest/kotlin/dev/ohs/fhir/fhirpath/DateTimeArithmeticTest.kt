@@ -284,7 +284,7 @@ class DateTimeArithmeticTest {
     if (minute != null) append(":").append(minute.toString().padStart(2, '0'))
     val sec = second
     if (sec != null) {
-      val secondLiteral = sec.toPlainStringPreservingDecimalPlaces()
+      val secondLiteral = sec.toString()
       val integerPartLength =
         if (secondLiteral.contains('.')) secondLiteral.substringBefore('.').length
         else secondLiteral.length
@@ -300,7 +300,7 @@ class DateTimeArithmeticTest {
     if (minute != null) append(":").append(minute.toString().padStart(2, '0'))
     val sec = second
     if (sec != null) {
-      val secondLiteral = sec.toPlainStringPreservingDecimalPlaces()
+      val secondLiteral = sec.toString()
       val integerPartLength =
         if (secondLiteral.contains('.')) secondLiteral.substringBefore('.').length
         else secondLiteral.length

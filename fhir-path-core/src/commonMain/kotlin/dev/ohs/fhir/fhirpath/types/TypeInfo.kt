@@ -35,22 +35,54 @@ package dev.ohs.fhir.fhirpath.types
  *
  * See [specification](https://hl7.org/fhirpath/STU3/en/#structures).
  */
-sealed interface TypeInfo {
-  val namespace: String
-  val name: String
-  val baseType: String
+public sealed interface TypeInfo {
+  public val namespace: String
+  public val name: String
+  public val baseType: String
 }
 
 /** [TypeInfo] for primitive types. */
-data class SimpleTypeInfo(
+public class SimpleTypeInfo(
   override val namespace: String,
   override val name: String,
   override val baseType: String = "System.Any",
-) : TypeInfo
+) : TypeInfo {
+  override fun equals(other: Any?): Boolean {
+    if (this === other) return true
+    if (other !is SimpleTypeInfo) return false
+    return namespace == other.namespace && name == other.name && baseType == other.baseType
+  }
+
+  override fun hashCode(): Int {
+    var result = namespace.hashCode()
+    result = 31 * result + name.hashCode()
+    result = 31 * result + baseType.hashCode()
+    return result
+  }
+
+  override fun toString(): String =
+    "SimpleTypeInfo(namespace=$namespace, name=$name, baseType=$baseType)"
+}
 
 /** [TypeInfo] for complex types and resources. */
-data class ClassInfo(
+public class ClassInfo(
   override val namespace: String,
   override val name: String,
   override val baseType: String = "FHIR.Element",
-) : TypeInfo
+) : TypeInfo {
+  override fun equals(other: Any?): Boolean {
+    if (this === other) return true
+    if (other !is ClassInfo) return false
+    return namespace == other.namespace && name == other.name && baseType == other.baseType
+  }
+
+  override fun hashCode(): Int {
+    var result = namespace.hashCode()
+    result = 31 * result + name.hashCode()
+    result = 31 * result + baseType.hashCode()
+    return result
+  }
+
+  override fun toString(): String =
+    "ClassInfo(namespace=$namespace, name=$name, baseType=$baseType)"
+}
