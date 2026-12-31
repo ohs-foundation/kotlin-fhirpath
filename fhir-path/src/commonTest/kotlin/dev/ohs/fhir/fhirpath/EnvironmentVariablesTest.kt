@@ -40,20 +40,20 @@ class EnvironmentVariablesTest {
 
   @Test
   fun `context returns null base as empty collection`() {
-    val result = fhirPathEngine.evaluateExpression(expression = "%context", base = null)
+    val result = fhirPathEngine.evaluateExpression(expression = "%context", context = null)
     assertEquals(emptyList<Any>(), result.toList())
   }
 
   @Test
   fun `context returns primitive evaluation context`() {
-    val result = fhirPathEngine.evaluateExpression(expression = "%context", base = "hello")
+    val result = fhirPathEngine.evaluateExpression(expression = "%context", context = "hello")
     assertEquals(listOf("hello"), result.toList())
   }
 
   @Test
   fun `context returns resource evaluation context`() {
     val patient = Patient(id = "p1", name = listOf(HumanName(family = FhirString(value = "Smith"))))
-    val result = fhirPathEngine.evaluateExpression(expression = "%context.id", base = patient)
+    val result = fhirPathEngine.evaluateExpression(expression = "%context.id", context = patient)
     assertEquals(listOf("p1"), result.toList())
   }
 
@@ -77,7 +77,7 @@ class EnvironmentVariablesTest {
     val result =
       fhirPathEngine.evaluateExpression(
         expression = "Patient.name.where(family = 'Smith').select(%context.id)",
-        base = patient,
+        context = patient,
       )
     assertEquals(listOf("p1"), result.toList())
   }
@@ -86,7 +86,7 @@ class EnvironmentVariablesTest {
 
   @Test
   fun `ucum returns UCUM URL`() {
-    val result = fhirPathEngine.evaluateExpression(expression = "%ucum", base = null)
+    val result = fhirPathEngine.evaluateExpression(expression = "%ucum", context = null)
     assertEquals(listOf("http://unitsofmeasure.org"), result.toList())
   }
 
@@ -97,7 +97,7 @@ class EnvironmentVariablesTest {
     val result =
       fhirPathEngine.evaluateExpression(
         expression = "%nullVar",
-        base = null,
+        context = null,
         variables = mapOf("nullVar" to null),
       )
     assertEquals(emptyList<Any>(), result.toList())
@@ -108,7 +108,7 @@ class EnvironmentVariablesTest {
     val result =
       fhirPathEngine.evaluateExpression(
         expression = "%myVar",
-        base = null,
+        context = null,
         variables = mapOf("myVar" to "hello"),
       )
     assertEquals(listOf("hello"), result.toList())
@@ -119,7 +119,7 @@ class EnvironmentVariablesTest {
     val result =
       fhirPathEngine.evaluateExpression(
         expression = "%items",
-        base = null,
+        context = null,
         variables = mapOf("items" to listOf("a", "b")),
       )
     assertEquals(listOf("a", "b"), result.toList())
@@ -130,7 +130,7 @@ class EnvironmentVariablesTest {
     val result =
       fhirPathEngine.evaluateExpression(
         expression = "%items",
-        base = null,
+        context = null,
         variables = mapOf("items" to setOf("a", "b")),
       )
     assertEquals(listOf("a", "b"), result.toList())
@@ -141,7 +141,7 @@ class EnvironmentVariablesTest {
     val result =
       fhirPathEngine.evaluateExpression(
         expression = "%items.empty()",
-        base = null,
+        context = null,
         variables = mapOf("items" to emptyList<Any>()),
       )
     assertEquals(listOf(true), result.toList())
@@ -152,7 +152,7 @@ class EnvironmentVariablesTest {
     val result =
       fhirPathEngine.evaluateExpression(
         expression = "%items",
-        base = null,
+        context = null,
         variables = mapOf("items" to listOf("a", null, "b")),
       )
     assertEquals(listOf("a", "b"), result.toList())
@@ -170,7 +170,7 @@ class EnvironmentVariablesTest {
       fhirPathEngine
         .evaluateExpression(
           expression = "%names.family",
-          base = null,
+          context = null,
           variables = mapOf("names" to names),
         )
         .toList(),
@@ -180,7 +180,7 @@ class EnvironmentVariablesTest {
       fhirPathEngine
         .evaluateExpression(
           expression = "%names.where(family = 'Doe').count()",
-          base = null,
+          context = null,
           variables = mapOf("names" to names),
         )
         .toList(),
@@ -190,7 +190,7 @@ class EnvironmentVariablesTest {
   @Test
   fun `unknown environment variable throws error`() {
     assertFailsWith<Exception> {
-      fhirPathEngine.evaluateExpression(expression = "%unknownVar", base = null)
+      fhirPathEngine.evaluateExpression(expression = "%unknownVar", context = null)
     }
   }
 
@@ -198,14 +198,14 @@ class EnvironmentVariablesTest {
 
   @Test
   fun `resource returns empty collection when base is null`() {
-    val result = fhirPathEngine.evaluateExpression(expression = "%resource", base = null)
+    val result = fhirPathEngine.evaluateExpression(expression = "%resource", context = null)
     assertEquals(emptyList<Any>(), result.toList())
   }
 
   @Test
   fun `resource returns base resource`() {
     val patient = Patient(id = "p1")
-    val result = fhirPathEngine.evaluateExpression(expression = "%resource.id", base = patient)
+    val result = fhirPathEngine.evaluateExpression(expression = "%resource.id", context = patient)
     assertEquals(listOf("p1"), result.toList())
   }
 
@@ -215,7 +215,7 @@ class EnvironmentVariablesTest {
     val result =
       fhirPathEngine.evaluateExpression(
         expression = "Patient.name.where(family = 'Smith').select(%resource.id)",
-        base = patient,
+        context = patient,
       )
     assertEquals(listOf("p1"), result.toList())
   }
@@ -226,7 +226,7 @@ class EnvironmentVariablesTest {
     val result =
       fhirPathEngine.evaluateExpression(
         expression = "%resource.id",
-        base = patient.name.single(),
+        context = patient.name.single(),
         resource = patient,
       )
     assertEquals(listOf("p1"), result.toList())
@@ -238,7 +238,7 @@ class EnvironmentVariablesTest {
     val result =
       fhirPathEngine.evaluateExpression(
         expression = "%context.family",
-        base = patient.name.single(),
+        context = patient.name.single(),
         resource = patient,
       )
     assertEquals(listOf("Smith"), result.map { (it as FhirString).value })
@@ -250,7 +250,7 @@ class EnvironmentVariablesTest {
     val result =
       fhirPathEngine.evaluateExpression(
         expression = "where(family = 'Smith').select(%resource.id)",
-        base = patient.name.single(),
+        context = patient.name.single(),
         resource = patient,
       )
     assertEquals(listOf("p1"), result.toList())
@@ -260,7 +260,11 @@ class EnvironmentVariablesTest {
   fun `resource returns empty collection when supplied resource is null`() {
     val patient = Patient(id = "p1")
     val result =
-      fhirPathEngine.evaluateExpression(expression = "%resource", base = patient, resource = null)
+      fhirPathEngine.evaluateExpression(
+        expression = "%resource",
+        context = patient,
+        resource = null,
+      )
     assertEquals(emptyList<Any>(), result.toList())
   }
 
@@ -268,14 +272,15 @@ class EnvironmentVariablesTest {
 
   @Test
   fun `rootResource returns empty collection when base is null`() {
-    val result = fhirPathEngine.evaluateExpression(expression = "%rootResource", base = null)
+    val result = fhirPathEngine.evaluateExpression(expression = "%rootResource", context = null)
     assertEquals(emptyList<Any>(), result.toList())
   }
 
   @Test
   fun `rootResource returns base resource`() {
     val patient = Patient(id = "p1")
-    val result = fhirPathEngine.evaluateExpression(expression = "%rootResource.id", base = patient)
+    val result =
+      fhirPathEngine.evaluateExpression(expression = "%rootResource.id", context = patient)
     assertEquals(listOf("p1"), result.toList())
   }
 
@@ -285,7 +290,7 @@ class EnvironmentVariablesTest {
     val result =
       fhirPathEngine.evaluateExpression(
         expression = "Patient.name.where(family = 'Smith').select(%rootResource.id)",
-        base = patient,
+        context = patient,
       )
     assertEquals(listOf("p1"), result.toList())
   }
@@ -296,7 +301,7 @@ class EnvironmentVariablesTest {
     val result =
       fhirPathEngine.evaluateExpression(
         expression = "%rootResource.id",
-        base = patient.name.single(),
+        context = patient.name.single(),
         resource = patient,
       )
     assertEquals(listOf("p1"), result.toList())
@@ -309,7 +314,7 @@ class EnvironmentVariablesTest {
     val result =
       fhirPathEngine.evaluateExpression(
         expression = "%resource.id | %rootResource.id",
-        base = contained,
+        context = contained,
         rootResource = container,
       )
     assertEquals(listOf("contained", "container"), result.toList())
@@ -319,7 +324,7 @@ class EnvironmentVariablesTest {
 
   @Test
   fun `sct returns SNOMED CT URL`() {
-    val result = fhirPathEngine.evaluateExpression(expression = "%sct", base = null)
+    val result = fhirPathEngine.evaluateExpression(expression = "%sct", context = null)
     assertEquals(listOf("http://snomed.info/sct"), result.toList())
   }
 
@@ -327,7 +332,7 @@ class EnvironmentVariablesTest {
 
   @Test
   fun `loinc returns LOINC URL`() {
-    val result = fhirPathEngine.evaluateExpression(expression = "%loinc", base = null)
+    val result = fhirPathEngine.evaluateExpression(expression = "%loinc", context = null)
     assertEquals(listOf("http://loinc.org"), result.toList())
   }
 
@@ -336,7 +341,7 @@ class EnvironmentVariablesTest {
   @Test
   fun `vs-name returns ValueSet URL`() {
     val result =
-      fhirPathEngine.evaluateExpression(expression = "%'vs-administrative-gender'", base = null)
+      fhirPathEngine.evaluateExpression(expression = "%'vs-administrative-gender'", context = null)
     assertEquals(listOf("http://hl7.org/fhir/ValueSet/administrative-gender"), result.toList())
   }
 
@@ -345,7 +350,7 @@ class EnvironmentVariablesTest {
   @Test
   fun `ext-name returns StructureDefinition URL`() {
     val result =
-      fhirPathEngine.evaluateExpression(expression = "%'ext-patient-birthPlace'", base = null)
+      fhirPathEngine.evaluateExpression(expression = "%'ext-patient-birthPlace'", context = null)
     assertEquals(
       listOf("http://hl7.org/fhir/StructureDefinition/patient-birthPlace"),
       result.toList(),
