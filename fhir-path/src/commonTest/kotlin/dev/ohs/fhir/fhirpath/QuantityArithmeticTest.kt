@@ -26,6 +26,42 @@ class QuantityArithmeticTest {
   private val fhirPathEngine = FhirPathEngine.forR4()
   private val emptyContext = Patient()
 
+  // Division
+
+  @Test
+  fun testQuantityDividedByNumber() {
+    assertEquals(
+      listOf(FhirPathQuantity(FhirPathDecimal.fromInt(5), "'mg'")),
+      fhirPathEngine.evaluateExpression("(10 'mg') / 2", emptyContext).toList(),
+    )
+  }
+
+  @Test
+  fun testQuantityDividedByZero() {
+    assertEquals(
+      emptyList<Any>(),
+      fhirPathEngine.evaluateExpression("(10 'mg') / 0", emptyContext).toList(),
+    )
+  }
+
+  @Test
+  fun testNumberDividedByQuantity() {
+    assertEquals(
+      listOf(FhirPathQuantity(FhirPathDecimal.fromString("0.5"), "'s-1'")),
+      fhirPathEngine.evaluateExpression("1 / (2 's')", emptyContext).toList(),
+    )
+  }
+
+  @Test
+  fun testNumberDividedByZeroQuantity() {
+    assertEquals(
+      emptyList<Any>(),
+      fhirPathEngine.evaluateExpression("1 / (0 's')", emptyContext).toList(),
+    )
+  }
+
+  // Addition
+
   @Test
   fun testQuantityAdditionSameUnit() {
     val result = fhirPathEngine.evaluateExpression("5 'mg' + 3 'mg'", emptyContext)
@@ -45,6 +81,30 @@ class QuantityArithmeticTest {
   }
 
   @Test
+  fun testQuantityAdditionIncompatibleUnits() {
+    val result = fhirPathEngine.evaluateExpression("1 'kg' + 1 'm'", emptyContext)
+    assertEquals(0, result.size)
+  }
+
+  @Test
+  fun testQuantityAdditionWithNumberUnitOne() {
+    assertEquals(
+      listOf(FhirPathQuantity(FhirPathDecimal.fromInt(4), "'1'")),
+      fhirPathEngine.evaluateExpression("2 + 2 '1'", emptyContext).toList(),
+    )
+  }
+
+  @Test
+  fun testQuantityAdditionWithNumberIncompatibleUnit() {
+    assertEquals(
+      emptyList<Any>(),
+      fhirPathEngine.evaluateExpression("2 + 2 'cm'", emptyContext).toList(),
+    )
+  }
+
+  // Subtraction
+
+  @Test
   fun testQuantitySubtractionCompatibleUnits() {
     val result = fhirPathEngine.evaluateExpression("1 'kg' - 500 'g'", emptyContext)
     assertEquals(1, result.size)
@@ -54,8 +114,18 @@ class QuantityArithmeticTest {
   }
 
   @Test
-  fun testQuantityAdditionIncompatibleUnits() {
-    val result = fhirPathEngine.evaluateExpression("1 'kg' + 1 'm'", emptyContext)
-    assertEquals(0, result.size)
+  fun testQuantitySubtractionWithNumberUnitOne() {
+    assertEquals(
+      listOf(FhirPathQuantity(FhirPathDecimal.fromInt(1), "'1'")),
+      fhirPathEngine.evaluateExpression("3 '1' - 2", emptyContext).toList(),
+    )
+  }
+
+  @Test
+  fun testQuantitySubtractionWithNumberIncompatibleUnit() {
+    assertEquals(
+      emptyList<Any>(),
+      fhirPathEngine.evaluateExpression("3 'cm' - 2", emptyContext).toList(),
+    )
   }
 }

@@ -63,12 +63,14 @@ internal fun Collection<Any>.ceiling(fhirPathTypeResolver: FhirPathTypeResolver)
 internal fun Collection<Any>.exp(fhirPathTypeResolver: FhirPathTypeResolver): Collection<Any> {
   check(size <= 1) { "exp() cannot be called on a collection with more than 1 item" }
   val value = this.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) ?: return emptyList()
-  return when (value) {
-    is Int -> listOf(exp(value.toDouble()).toFhirPathDecimal())
-    is Long -> listOf(exp(value.toDouble()).toFhirPathDecimal())
-    is FhirPathDecimal -> listOf(exp(value.doubleValue()).toFhirPathDecimal())
-    else -> error("exp() can only be applied to numbers")
-  }
+  val valueDouble =
+    when (value) {
+      is Int -> value.toDouble()
+      is Long -> value.toDouble()
+      is FhirPathDecimal -> value.doubleValue()
+      else -> error("exp() can only be applied to numbers")
+    }
+  return exp(valueDouble).toFhirPathDecimalOrEmpty()
 }
 
 /** See [specification](https://hl7.org/fhirpath/STU3/en/#floor--integer--quantity). */
@@ -88,12 +90,14 @@ internal fun Collection<Any>.floor(fhirPathTypeResolver: FhirPathTypeResolver): 
 internal fun Collection<Any>.ln(fhirPathTypeResolver: FhirPathTypeResolver): Collection<Any> {
   check(size <= 1) { "ln() cannot be called on a collection with more than 1 item" }
   val value = this.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) ?: return emptyList()
-  return when (value) {
-    is Int -> listOf(ln(value.toDouble()).toFhirPathDecimal())
-    is Long -> listOf(ln(value.toDouble()).toFhirPathDecimal())
-    is FhirPathDecimal -> listOf(ln(value.doubleValue()).toFhirPathDecimal())
-    else -> error("ln() can only be applied to numbers")
-  }
+  val valueDouble =
+    when (value) {
+      is Int -> value.toDouble()
+      is Long -> value.toDouble()
+      is FhirPathDecimal -> value.doubleValue()
+      else -> error("ln() can only be applied to numbers")
+    }
+  return ln(valueDouble).toFhirPathDecimalOrEmpty()
 }
 
 /** See [specification](https://hl7.org/fhirpath/STU3/en/#logbase--decimal--decimal). */
@@ -120,7 +124,9 @@ internal fun Collection<Any>.log(
       is FhirPathDecimal -> param.doubleValue()
       else -> error("log() can only be applied to numbers")
     }
-  return listOf((ln(valueDouble) / ln(baseDouble)).toFhirPathDecimal())
+  check(valueDouble > 0.0) { "log() input must be positive" }
+  check(baseDouble > 0.0) { "log() base must be positive" }
+  return kotlin.math.log(valueDouble, baseDouble).toFhirPathDecimalOrEmpty()
 }
 
 /**
@@ -147,19 +153,8 @@ internal fun Collection<Any>.power(
       is FhirPathDecimal -> exponent.doubleValue()
       else -> error("power() can only be applied to numbers")
     }
-  val result = valueDouble.pow(exponentDouble)
-
-  if (result.isNaN()) return emptyList()
-  if (value is Int && exponent is Int) return listOf(result.toInt())
-  if (
-    (value is Long && exponent is Long) ||
-      (value is Int && exponent is Long) ||
-      (value is Long && exponent is Int)
-  ) {
-    // N.B. the specification does not specify what to do if the result is out of range for Integer.
-    return listOf(result.toLong())
-  }
-  return listOf(result.toFhirPathDecimal())
+  // Result is always a Decimal, or empty on overflow or undefined power (e.g. 0^-1, (-1)^0.5)
+  return valueDouble.pow(exponentDouble).toFhirPathDecimalOrEmpty()
 }
 
 /**
@@ -194,11 +189,9 @@ internal fun Collection<Any>.sqrt(fhirPathTypeResolver: FhirPathTypeResolver): C
       is Int -> value.toDouble()
       is Long -> value.toDouble()
       is FhirPathDecimal -> value.doubleValue()
-      else -> error("power() can only be applied to numbers")
+      else -> error("sqrt() can only be applied to numbers")
     }
-  val sqrt = sqrt(valueDouble)
-  if (sqrt.isNaN()) return emptyList()
-  return listOf(sqrt.toFhirPathDecimal())
+  return sqrt(valueDouble).toFhirPathDecimalOrEmpty()
 }
 
 /** See [specification](https://hl7.org/fhirpath/STU3/en/#truncate--integer--quantity). */
@@ -213,3 +206,9 @@ internal fun Collection<Any>.truncate(fhirPathTypeResolver: FhirPathTypeResolver
     else -> error("truncate() can only be applied to numbers")
   }
 }
+
+/**
+ * Returns a [FhirPathDecimal], or empty on `NaN` or `Infinity` as required by the specification.
+ */
+private fun Double.toFhirPathDecimalOrEmpty(): Collection<Any> =
+  if (isFinite()) listOf(toFhirPathDecimal()) else emptyList()
