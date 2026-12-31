@@ -202,7 +202,7 @@ class MemberOfTest {
       engine.evaluateExpression(
         case.expression.substringBefore(".memberOf(") + ".memberOf(%valueSet)",
         jsonR4.decodeFromString<Resource>(case.resource),
-        mapOf("valueSet" to Uri(value = url)),
+        variables = mapOf("valueSet" to Uri(value = url)),
       )
     assertEquals(listOf<Any>(true), result.toList())
   }
