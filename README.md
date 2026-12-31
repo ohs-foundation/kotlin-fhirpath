@@ -450,6 +450,25 @@ val fhirPathEngine =
 A value set it cannot find, or that needs a code system to evaluate, gives an empty result. To
 answer from another source, such as a terminology server, implement `TerminologyService`.
 
+### Handling `trace()` output
+
+Pass a `traceHandler` to `evaluateExpression` to handle diagnostic output logged by FHIRPath's
+`trace()` function:
+
+```kotlin
+fhirPathEngine.evaluateExpression(
+  "name.trace('families', family).given",
+  patient,
+  traceHandler = { name, values ->
+    println("[$name] $values")
+    // [families] [Chalmers, Windsor]
+  },
+)
+```
+
+Traced values are converted to FHIRPath system values where possible (for example, `FHIR.string` to
+`kotlin.String`).
+
 ## Developer Guide
 
 ### Code Generation

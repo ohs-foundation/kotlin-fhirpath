@@ -502,7 +502,11 @@ class FhirPrimitiveUnwrappingTest {
 
   @Test
   fun `trace unwraps FHIR string label`() {
-    engineR4.evaluateExpression("name.trace(name.first().family).given", inactivePatient)
-    assertTrue(engineR4.traces.containsKey("Alpha"))
+    val labels = mutableListOf<String>()
+    engineR4.evaluateExpression("name.trace(name.first().family).given", inactivePatient) { name, _
+      ->
+      labels.add(name)
+    }
+    assertTrue("Alpha" in labels)
   }
 }

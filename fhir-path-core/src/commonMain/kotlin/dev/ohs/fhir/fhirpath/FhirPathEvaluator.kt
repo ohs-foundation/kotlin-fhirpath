@@ -59,31 +59,13 @@ import kotlin.time.Instant
  * N.B. Each group of "visit*" functions in this class implements a single grammar rule in the
  * `fhirpath.g4` file with a preceding line comment noting the name of the rule. The order of the
  * "visit*" functions should be kept in sync with the order of the rules in the `fhirpath.g4` file.
- *
- * @param initialContext The starting dev.ohs.fhir.fhirpath.codegen.collection of FHIR resources for
- *   the expression.
  */
-public class TraceEntry(public val value: Any, public val path: String) {
-  override fun equals(other: Any?): Boolean {
-    if (this === other) return true
-    if (other !is TraceEntry) return false
-    return value == other.value && path == other.path
-  }
-
-  override fun hashCode(): Int {
-    var result = value.hashCode()
-    result = 31 * result + path.hashCode()
-    return result
-  }
-
-  override fun toString(): String = "TraceEntry(value=$value, path=$path)"
-}
-
 internal class FhirPathEvaluator(
   val fhirPathTypeResolver: FhirPathTypeResolver,
   val fhirModelNavigator: FhirModelNavigator,
   val strictMode: Boolean = false,
   val terminologyService: TerminologyService? = null,
+  val traceHandler: ((name: String, values: List<Any>) -> Unit)? = null,
   val context: Any? = null,
   private val resource: Any? = context,
   private val rootResource: Any? = resource,
@@ -94,8 +76,6 @@ internal class FhirPathEvaluator(
   private val indexStack = ArrayDeque<Int>()
   private val totalStack = ArrayDeque<Collection<Any>>()
   private val variables = mutableMapOf<String, Any?>()
-  var traces: Map<String, List<TraceEntry>> = emptyMap()
-    private set
 
   @OptIn(ExperimentalTime::class) private var now: Instant = Clock.System.now()
 
@@ -529,6 +509,7 @@ internal class FhirPathEvaluator(
       "trace" -> {
         // See
         // [specification](https://hl7.org/fhirpath/STU3/en/#tracename--string--projection-this-index--any--collection).
+        val handler = traceHandler ?: return context
 
         // Logger label
         val name =
@@ -548,19 +529,7 @@ internal class FhirPathEvaluator(
           }
 
         // Convert to readable values for logging (e.g., FHIR String -> Kotlin String)
-        val readableValues = logValue.map { it.toFhirPathType(fhirPathTypeResolver) }
-
-        val parentExpr =
-          (ctx.getParent() as? fhirpathParser.InvocationExpressionContext)?.expression()?.text
-        val resourceType = contextStack.first().singleOrNull()?.let { it::class.simpleName } ?: ""
-        val basePath = if (parentExpr != null) "$resourceType.$parentExpr" else resourceType
-        val entries =
-          readableValues.mapIndexed { i, value ->
-            TraceEntry(value = value, path = "$basePath[$i]")
-          }
-        traces = traces + (name to (traces[name].orEmpty() + entries))
-
-        println("trace[$name]: ${entries.map { "${it.path}: ${it.value}" }}")
+        handler(name, logValue.map { it.toFhirPathType(fhirPathTypeResolver) })
 
         context
       }
