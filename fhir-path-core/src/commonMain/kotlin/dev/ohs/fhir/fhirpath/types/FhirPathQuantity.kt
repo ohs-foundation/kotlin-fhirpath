@@ -73,6 +73,12 @@ internal operator fun FhirPathQuantity.times(multiplier: FhirPathDecimal): FhirP
   return FhirPathQuantity(value = this.value!! * multiplier, unit = this.unit)
 }
 
+/** Divides a quantity by a numeric divisor. Returns `null` if the divisor is zero. */
+internal operator fun FhirPathQuantity.div(divisor: FhirPathDecimal): FhirPathQuantity? {
+  if (divisor.isZero()) return null
+  return value?.let { FhirPathQuantity(value = it / divisor, unit = unit) }
+}
+
 /** Multiplies two quantities, combining their UCUM units. */
 internal operator fun FhirPathQuantity.times(other: FhirPathQuantity): FhirPathQuantity? =
   multiplyOrDivide(other, { left, right -> left * right }, { left, right -> left * right })

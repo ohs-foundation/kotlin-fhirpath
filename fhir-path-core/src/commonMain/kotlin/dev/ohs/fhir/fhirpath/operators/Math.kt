@@ -18,6 +18,7 @@ package dev.ohs.fhir.fhirpath.operators
 
 import com.ionspin.kotlin.bignum.decimal.DecimalMode
 import com.ionspin.kotlin.bignum.decimal.RoundingMode
+import com.ionspin.kotlin.bignum.integer.BigInteger
 import dev.ohs.fhir.fhirpath.toFhirPathType
 import dev.ohs.fhir.fhirpath.types.FhirPathDate
 import dev.ohs.fhir.fhirpath.types.FhirPathDateTime
@@ -45,40 +46,27 @@ internal fun multiplication(
   right: Collection<Any>,
   fhirPathTypeResolver: FhirPathTypeResolver,
 ): Collection<Any> {
+  check(left.size <= 1 && right.size <= 1) {
+    "* cannot be called on a collection with more than 1 item"
+  }
   val leftItem = left.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) ?: return emptyList()
   val rightItem = right.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) ?: return emptyList()
 
   return when {
-    leftItem is Int && rightItem is Int -> listOf(leftItem * rightItem)
-    leftItem is Int && rightItem is Long -> listOf(leftItem * rightItem)
-    leftItem is Int && rightItem is FhirPathDecimal ->
-      listOf(rightItem * leftItem.toFhirPathDecimal())
-    leftItem is Int && rightItem is FhirPathQuantity ->
-      listOf(rightItem * leftItem.toFhirPathDecimal())
-    leftItem is Long && rightItem is Int -> listOf(leftItem * rightItem)
-    leftItem is Long && rightItem is Long -> listOf(leftItem * rightItem)
-    leftItem is Long && rightItem is FhirPathDecimal ->
-      listOf(rightItem * leftItem.toFhirPathDecimal())
-    leftItem is Long && rightItem is FhirPathQuantity ->
-      listOf(rightItem * leftItem.toFhirPathDecimal())
-    leftItem is FhirPathDecimal && rightItem is Int ->
-      listOf(leftItem * rightItem.toFhirPathDecimal())
-    leftItem is FhirPathDecimal && rightItem is Long ->
-      listOf(leftItem * rightItem.toFhirPathDecimal())
-    leftItem is FhirPathDecimal && rightItem is FhirPathDecimal -> listOf(leftItem * rightItem)
-    leftItem is FhirPathDecimal && rightItem is FhirPathQuantity -> listOf(rightItem * leftItem)
-    leftItem is FhirPathQuantity && rightItem is Int -> {
-      listOf(leftItem * rightItem.toFhirPathDecimal())
-    }
-    leftItem is FhirPathQuantity && rightItem is Long -> {
-      listOf(leftItem * rightItem.toFhirPathDecimal())
-    }
-    leftItem is FhirPathQuantity && rightItem is FhirPathDecimal -> {
-      listOf(leftItem * rightItem)
-    }
-    leftItem is FhirPathQuantity && rightItem is FhirPathQuantity -> {
-      (leftItem * rightItem)?.let { listOf(it) } ?: emptyList()
-    }
+    leftItem is Int && rightItem is Int ->
+      (leftItem.toLong() * rightItem.toLong()).toIntOrNull().toListOrEmpty()
+    // At least one operand is Long
+    leftItem.isIntOrLong() && rightItem.isIntOrLong() ->
+      (leftItem.asBigInteger() * rightItem.asBigInteger()).toLongOrNull().toListOrEmpty()
+    // At least one operand is Decimal
+    leftItem.isNumeric() && rightItem.isNumeric() ->
+      listOf(leftItem.asFhirPathDecimal() * rightItem.asFhirPathDecimal())
+    leftItem is FhirPathQuantity && rightItem.isNumeric() ->
+      listOf(leftItem * rightItem.asFhirPathDecimal())
+    leftItem.isNumeric() && rightItem is FhirPathQuantity ->
+      listOf(rightItem * leftItem.asFhirPathDecimal())
+    leftItem is FhirPathQuantity && rightItem is FhirPathQuantity ->
+      (leftItem * rightItem).toListOrEmpty()
     else -> error("Cannot multiply $leftItem and $rightItem")
   }
 }
@@ -89,30 +77,29 @@ internal fun division(
   right: Collection<Any>,
   fhirPathTypeResolver: FhirPathTypeResolver,
 ): Collection<Any> {
+  check(left.size <= 1 && right.size <= 1) {
+    "/ cannot be called on a collection with more than 1 item"
+  }
   val leftItem = left.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) ?: return emptyList()
   val rightItem = right.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) ?: return emptyList()
 
-  if (leftItem is FhirPathQuantity && rightItem is FhirPathQuantity) {
-    return (leftItem / rightItem)?.let { listOf(it) } ?: emptyList()
+  return when {
+    leftItem is FhirPathQuantity && rightItem is FhirPathQuantity ->
+      (leftItem / rightItem).toListOrEmpty()
+    // Quantity / Number: preserve the quantity's unit
+    leftItem is FhirPathQuantity && rightItem.isNumeric() ->
+      (leftItem / rightItem.asFhirPathDecimal()).toListOrEmpty()
+    // Number / Quantity: implicitly promote the number to unit '1'
+    leftItem.isNumeric() && rightItem is FhirPathQuantity ->
+      (FhirPathQuantity(value = leftItem.asFhirPathDecimal(), unit = "'1'") / rightItem)
+        .toListOrEmpty()
+    leftItem.isNumeric() && rightItem.isNumeric() -> {
+      val rightDecimal = rightItem.asFhirPathDecimal()
+      if (rightDecimal.isZero()) emptyList()
+      else listOf(leftItem.asFhirPathDecimal() / rightDecimal)
+    }
+    else -> error("Operand of division must be a number or Quantity")
   }
-
-  val leftDecimal =
-    when (leftItem) {
-      is Int -> leftItem.toFhirPathDecimal()
-      is Long -> leftItem.toFhirPathDecimal()
-      is FhirPathDecimal -> leftItem
-      else -> error("Operand of division must be a number")
-    }
-  val rightDecimal =
-    when (rightItem) {
-      is Int -> rightItem.toFhirPathDecimal()
-      is Long -> rightItem.toFhirPathDecimal()
-      is FhirPathDecimal -> rightItem
-      else -> error("Operand of division must be a number")
-    }
-
-  if (rightDecimal.isZero()) return emptyList()
-  return listOf(leftDecimal / rightDecimal)
 }
 
 /** See [specification](https://hl7.org/fhirpath/STU3/en/#-addition). */
@@ -122,26 +109,31 @@ internal fun addition(
   right: Collection<Any>,
   fhirPathTypeResolver: FhirPathTypeResolver,
 ): Collection<Any> {
+  check(left.size <= 1 && right.size <= 1) {
+    "+ cannot be called on a collection with more than 1 item"
+  }
   val leftItem = left.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) ?: return emptyList()
   val rightItem = right.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) ?: return emptyList()
 
   return when {
-    leftItem is Int && rightItem is Int -> listOf(leftItem + rightItem)
-    leftItem is Int && rightItem is Long -> listOf(leftItem + rightItem)
-    leftItem is Int && rightItem is FhirPathDecimal ->
-      listOf(rightItem + leftItem.toFhirPathDecimal())
-    leftItem is Long && rightItem is Int -> listOf(leftItem + rightItem)
-    leftItem is Long && rightItem is Long -> listOf(leftItem + rightItem)
-    leftItem is Long && rightItem is FhirPathDecimal ->
-      listOf(rightItem + leftItem.toFhirPathDecimal())
-    leftItem is FhirPathDecimal && rightItem is Int ->
-      listOf(leftItem + rightItem.toFhirPathDecimal())
-    leftItem is FhirPathDecimal && rightItem is Long ->
-      listOf(leftItem + rightItem.toFhirPathDecimal())
-    leftItem is FhirPathDecimal && rightItem is FhirPathDecimal -> listOf(leftItem + rightItem)
+    leftItem is Int && rightItem is Int ->
+      (leftItem.toLong() + rightItem.toLong()).toIntOrNull().toListOrEmpty()
+    // At least one operand is Long
+    leftItem.isIntOrLong() && rightItem.isIntOrLong() ->
+      (leftItem.asBigInteger() + rightItem.asBigInteger()).toLongOrNull().toListOrEmpty()
+    // At least one operand is Decimal
+    leftItem.isNumeric() && rightItem.isNumeric() ->
+      listOf(leftItem.asFhirPathDecimal() + rightItem.asFhirPathDecimal())
     leftItem is String && rightItem is String -> listOf(leftItem + rightItem)
     leftItem is FhirPathQuantity && rightItem is FhirPathQuantity ->
-      (leftItem + rightItem)?.let { listOf(it) } ?: emptyList()
+      (leftItem + rightItem).toListOrEmpty()
+    // Mixed Quantity + Number: implicitly promote the number to unit '1'
+    leftItem is FhirPathQuantity && rightItem.isNumeric() ->
+      (leftItem + FhirPathQuantity(value = rightItem.asFhirPathDecimal(), unit = "'1'"))
+        .toListOrEmpty()
+    leftItem.isNumeric() && rightItem is FhirPathQuantity ->
+      (FhirPathQuantity(value = leftItem.asFhirPathDecimal(), unit = "'1'") + rightItem)
+        .toListOrEmpty()
     leftItem is FhirPathDate && rightItem is FhirPathQuantity -> listOf(leftItem + rightItem)
     leftItem is FhirPathDateTime && rightItem is FhirPathQuantity -> listOf(leftItem + rightItem)
     leftItem is FhirPathTime && rightItem is FhirPathQuantity -> listOf(leftItem + rightItem)
@@ -155,24 +147,30 @@ internal fun subtraction(
   right: Collection<Any>,
   fhirPathTypeResolver: FhirPathTypeResolver,
 ): Collection<Any> {
+  check(left.size <= 1 && right.size <= 1) {
+    "- cannot be called on a collection with more than 1 item"
+  }
   val leftItem = left.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) ?: return emptyList()
   val rightItem = right.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) ?: return emptyList()
+
   return when {
-    leftItem is Int && rightItem is Int -> listOf(leftItem - rightItem)
-    leftItem is Int && rightItem is Long -> listOf(leftItem - rightItem)
-    leftItem is Int && rightItem is FhirPathDecimal ->
-      listOf(leftItem.toFhirPathDecimal() - rightItem)
-    leftItem is Long && rightItem is Int -> listOf(leftItem - rightItem)
-    leftItem is Long && rightItem is Long -> listOf(leftItem - rightItem)
-    leftItem is Long && rightItem is FhirPathDecimal ->
-      listOf(leftItem.toFhirPathDecimal() - rightItem)
-    leftItem is FhirPathDecimal && rightItem is Int ->
-      listOf(leftItem - rightItem.toFhirPathDecimal())
-    leftItem is FhirPathDecimal && rightItem is Long ->
-      listOf(leftItem - rightItem.toFhirPathDecimal())
-    leftItem is FhirPathDecimal && rightItem is FhirPathDecimal -> listOf(leftItem - rightItem)
+    leftItem is Int && rightItem is Int ->
+      (leftItem.toLong() - rightItem.toLong()).toIntOrNull().toListOrEmpty()
+    // At least one operand is Long
+    leftItem.isIntOrLong() && rightItem.isIntOrLong() ->
+      (leftItem.asBigInteger() - rightItem.asBigInteger()).toLongOrNull().toListOrEmpty()
+    // At least one operand is Decimal
+    leftItem.isNumeric() && rightItem.isNumeric() ->
+      listOf(leftItem.asFhirPathDecimal() - rightItem.asFhirPathDecimal())
     leftItem is FhirPathQuantity && rightItem is FhirPathQuantity ->
-      (leftItem - rightItem)?.let { listOf(it) } ?: emptyList()
+      (leftItem - rightItem).toListOrEmpty()
+    // Mixed Quantity - Number: implicitly promote the number to unit '1'
+    leftItem is FhirPathQuantity && rightItem.isNumeric() ->
+      (leftItem - FhirPathQuantity(value = rightItem.asFhirPathDecimal(), unit = "'1'"))
+        .toListOrEmpty()
+    leftItem.isNumeric() && rightItem is FhirPathQuantity ->
+      (FhirPathQuantity(value = leftItem.asFhirPathDecimal(), unit = "'1'") - rightItem)
+        .toListOrEmpty()
     leftItem is FhirPathDate && rightItem is FhirPathQuantity -> listOf(leftItem - rightItem)
     leftItem is FhirPathDateTime && rightItem is FhirPathQuantity -> listOf(leftItem - rightItem)
     leftItem is FhirPathTime && rightItem is FhirPathQuantity -> listOf(leftItem - rightItem)
@@ -185,68 +183,16 @@ internal fun div(
   left: Collection<Any>,
   right: Collection<Any>,
   fhirPathTypeResolver: FhirPathTypeResolver,
-): Collection<Any> {
-  val leftDecimal =
-    when (
-      val leftItem = left.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) ?: return emptyList()
-    ) {
-      is Int -> leftItem.toFhirPathDecimal()
-      is Long -> leftItem.toFhirPathDecimal()
-      is FhirPathDecimal -> leftItem
-      else -> error("Operand of div must be a number")
-    }
-  val rightDecimal =
-    when (
-      val rightItem =
-        right.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) ?: return emptyList()
-    ) {
-      is Int -> rightItem.toFhirPathDecimal()
-      is Long -> rightItem.toFhirPathDecimal()
-      is FhirPathDecimal -> rightItem
-      else -> error("Operand of div must be a number")
-    }
-  if (rightDecimal.isZero()) return emptyList()
-
-  val (quotient, _) = leftDecimal.divideAndRemainder(rightDecimal)
-  return listOf(quotient.intValue())
-}
+): Collection<Any> =
+  divOrMod("div", left, right, fhirPathTypeResolver) { (quotient, _) -> quotient }
 
 /** See [specification](https://hl7.org/fhirpath/STU3/en/#mod). */
 internal fun mod(
   left: Collection<Any>,
   right: Collection<Any>,
   fhirPathTypeResolver: FhirPathTypeResolver,
-): Collection<Any> {
-  val leftItem = left.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) ?: return emptyList()
-  val leftDecimal =
-    when (leftItem) {
-      is Int -> leftItem.toFhirPathDecimal()
-      is Long -> leftItem.toFhirPathDecimal()
-      is FhirPathDecimal -> leftItem
-      else -> error("Operand of mod must be a number")
-    }
-  val rightItem = right.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) ?: return emptyList()
-  val rightDecimal =
-    when (rightItem) {
-      is Int -> rightItem.toFhirPathDecimal()
-      is Long -> rightItem.toFhirPathDecimal()
-      is FhirPathDecimal -> rightItem
-      else -> error("Operand of mod must be a number")
-    }
-  if (rightDecimal.isZero()) return emptyList()
-
-  val (_, remainder) = leftDecimal.divideAndRemainder(rightDecimal)
-  if (leftItem is Int && rightItem is Int) return listOf(remainder.intValue())
-  if (
-    (leftItem is Long && rightItem is Long) ||
-      (leftItem is Int && rightItem is Long) ||
-      (leftItem is Long && rightItem is Int)
-  ) {
-    // N.B. the specification does not specify what to do if the result is out of range for Integer.
-    return listOf(remainder.longValue())
-  }
-  return listOf(remainder)
-}
+): Collection<Any> =
+  divOrMod("mod", left, right, fhirPathTypeResolver) { (_, remainder) -> remainder }
 
 /** See [specification](https://hl7.org/fhirpath/STU3/en/#-string-concatenation). */
 internal fun concat(
@@ -254,10 +200,70 @@ internal fun concat(
   right: Collection<Any>,
   fhirPathTypeResolver: FhirPathTypeResolver,
 ): Collection<Any> {
-  check(left.size <= 1) { "& cannot be called on a collection with more than 1 item" }
-  check(right.size <= 1) { "& cannot be called on a collection with more than 1 item" }
+  check(left.size <= 1 && right.size <= 1) {
+    "& cannot be called on a collection with more than 1 item"
+  }
 
   val leftString = (left.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) as String?) ?: ""
   val rightString = (right.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) as String?) ?: ""
   return listOf(leftString + rightString)
 }
+
+private fun divOrMod(
+  operator: String,
+  left: Collection<Any>,
+  right: Collection<Any>,
+  fhirPathTypeResolver: FhirPathTypeResolver,
+  selectResult: (Pair<FhirPathDecimal, FhirPathDecimal>) -> FhirPathDecimal,
+): Collection<Any> {
+  check(left.size <= 1 && right.size <= 1) {
+    "$operator cannot be called on a collection with more than 1 item"
+  }
+  val leftItem = left.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) ?: return emptyList()
+  val rightItem = right.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) ?: return emptyList()
+  if (!leftItem.isNumeric() || !rightItem.isNumeric()) {
+    error("Operand of $operator must be a number")
+  }
+  val rightDecimal = rightItem.asFhirPathDecimal()
+  if (rightDecimal.isZero()) return emptyList()
+
+  val result = selectResult(leftItem.asFhirPathDecimal().divideAndRemainder(rightDecimal))
+  if (leftItem is Int && rightItem is Int) return listOf(result.intValue())
+  if (leftItem.isIntOrLong() && rightItem.isIntOrLong()) return listOf(result.longValue())
+  return listOf(result)
+}
+
+private val LONG_RANGE = BigInteger.fromLong(Long.MIN_VALUE)..BigInteger.fromLong(Long.MAX_VALUE)
+
+private fun Any.isIntOrLong(): Boolean = this is Int || this is Long
+
+private fun Any.isNumeric(): Boolean = this is Int || this is Long || this is FhirPathDecimal
+
+private fun Any.asBigInteger(): BigInteger =
+  when (this) {
+    is Int -> BigInteger.fromInt(this)
+    is Long -> BigInteger.fromLong(this)
+    else -> error("Expected Int or Long, got $this")
+  }
+
+private fun Any.asFhirPathDecimal(): FhirPathDecimal =
+  when (this) {
+    is Int -> toFhirPathDecimal()
+    is Long -> toFhirPathDecimal()
+    is FhirPathDecimal -> this
+    else -> error("Expected numeric value, got $this")
+  }
+
+/**
+ * Converts to [Int], or `null` on overflow so the operation returns empty as required by the
+ * [specification](https://hl7.org/fhirpath/STU3/en/#math-1).
+ */
+private fun Long.toIntOrNull(): Int? = if (this in Int.MIN_VALUE..Int.MAX_VALUE) toInt() else null
+
+/**
+ * Converts to [Long], or `null` on overflow so the operation returns empty as required by the
+ * [specification](https://hl7.org/fhirpath/STU3/en/#math-1).
+ */
+private fun BigInteger.toLongOrNull(): Long? = if (this in LONG_RANGE) longValue() else null
+
+private fun Any?.toListOrEmpty(): Collection<Any> = if (this != null) listOf(this) else emptyList()

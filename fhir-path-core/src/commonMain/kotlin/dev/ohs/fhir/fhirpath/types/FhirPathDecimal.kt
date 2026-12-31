@@ -56,10 +56,18 @@ public class FhirPathDecimal private constructor(internal val bigDecimal: BigDec
   internal operator fun unaryMinus() = FhirPathDecimal(-bigDecimal)
 
   internal fun divideAndRemainder(other: FhirPathDecimal): Pair<FhirPathDecimal, FhirPathDecimal> {
-    val (absQuotient, absRemainder) = bigDecimal.abs() divrem other.bigDecimal.abs()
+    // ionspin's BigDecimal.divrem does not truncate to a whole-number quotient (e.g. 5.5 divrem 0.7
+    // produces 7.8 and 0.04 instead of 7 and 0.6), so scale both operands to BigInteger first.
+    val scaleFactor =
+      BigDecimal.fromIntWithExponent(
+        1,
+        maxOf(bigDecimal.decimalPlaces, other.bigDecimal.decimalPlaces),
+      )
     val quotient =
-      if (bigDecimal.isNegative != other.bigDecimal.isNegative) -absQuotient else absQuotient
-    val remainder = if (bigDecimal.isNegative) -absRemainder else absRemainder
+      BigDecimal.fromBigInteger(
+        (bigDecimal * scaleFactor).toBigInteger() / (other.bigDecimal * scaleFactor).toBigInteger()
+      )
+    val remainder = bigDecimal - quotient * other.bigDecimal
     return FhirPathDecimal(quotient) to FhirPathDecimal(remainder)
   }
 
@@ -101,7 +109,8 @@ public class FhirPathDecimal private constructor(internal val bigDecimal: BigDec
     public fun fromString(string: String): FhirPathDecimal =
       FhirPathDecimal(string.toBigDecimalPreservingScale())
 
-    internal fun fromBigDecimal(bigDecimal: BigDecimal): FhirPathDecimal = FhirPathDecimal(bigDecimal)
+    internal fun fromBigDecimal(bigDecimal: BigDecimal): FhirPathDecimal =
+      FhirPathDecimal(bigDecimal)
 
     public fun fromInt(int: Int): FhirPathDecimal = FhirPathDecimal(BigDecimal.fromInt(int))
 
