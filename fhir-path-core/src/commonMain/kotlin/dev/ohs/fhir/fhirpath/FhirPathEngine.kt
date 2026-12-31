@@ -25,7 +25,6 @@ import kotlin.concurrent.Volatile
 import org.antlr.v4.kotlinruntime.BailErrorStrategy
 import org.antlr.v4.kotlinruntime.CharStreams
 import org.antlr.v4.kotlinruntime.CommonTokenStream
-import org.antlr.v4.kotlinruntime.Token
 
 /**
  * Upper bound on the distinct expressions cached per engine. Overflow drops the whole cache instead
@@ -117,14 +116,7 @@ public constructor(
         errorHandler = BailErrorStrategy()
       }
 
-    val parsedExpression = parser.expression()
-    // ANTLR may not error on incomplete parsing; verify the whole expression was consumed (EOF).
-    if (tokenStream.LA(1) != Token.EOF) {
-      error(
-        "Expression contains extraneous input that could not be parsed: '${tokenStream[parser.currentToken!!.tokenIndex + 1].text}'"
-      )
-    }
-    return parsedExpression
+    return parser.entireExpression().expression()
   }
 
   public companion object
