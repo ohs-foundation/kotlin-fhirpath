@@ -73,7 +73,8 @@ internal class FhirPathEvaluator(
 ) : fhirpathBaseVisitor<Collection<Any>>() {
   private val contextStack = ArrayDeque<Collection<Any>>()
   private val thisStack = ArrayDeque<Any?>()
-  private val indexStack = ArrayDeque<Int>()
+  // Null entries mask an enclosing $index for scoped functions where $index is undefined.
+  private val indexStack = ArrayDeque<Int?>()
   private val totalStack = ArrayDeque<Collection<Any>>()
   private val variables = mutableMapOf<String, Any?>()
 
@@ -401,7 +402,7 @@ internal class FhirPathEvaluator(
   override fun visitFunctionInvocation(
     ctx: fhirpathParser.FunctionInvocationContext
   ): Collection<Any> {
-    val context = contextStack.last()
+    val context = contextStack.lastOrNull() ?: emptyList()
     val functionNode = ctx.function()
     return when (val functionName = visit(functionNode.identifier()).first() as String) {
       "iif" -> {
@@ -505,6 +506,31 @@ internal class FhirPathEvaluator(
         }
 
         finalResults
+      }
+      "repeatAll" -> {
+        // See
+        // [specification](https://hl7.org/fhirpath/STU3/en/#repeatallprojection-this--collection--collection).
+        val expressions = functionNode.paramList()?.expression() ?: emptyList()
+        check(expressions.size == 1) { "repeatAll() requires 1 argument" }
+        val projection = expressions.single()
+        var queue = context.toList()
+        val results = mutableListOf<Any>()
+        var iterations = 0
+
+        while (queue.isNotEmpty()) {
+          check(++iterations <= MAX_REPEAT_ALL_ITERATIONS) {
+            "repeatAll() exceeded maximum of $MAX_REPEAT_ALL_ITERATIONS iterations"
+          }
+          val nextQueue = mutableListOf<Any>()
+          for (item in queue) {
+            val projected = withIterationScope(item, index = null) { visit(projection) }
+            results.addAll(projected)
+            nextQueue.addAll(projected)
+          }
+          queue = nextQueue
+        }
+
+        results
       }
       "trace" -> {
         // See
@@ -655,7 +681,7 @@ internal class FhirPathEvaluator(
 
   private inline fun <R> withIterationScope(
     item: Any,
-    index: Int,
+    index: Int?,
     total: Collection<Any>? = null,
     block: () -> R,
   ): R {
@@ -673,6 +699,9 @@ internal class FhirPathEvaluator(
     }
   }
 }
+
+/** Maximum number of iterations before `repeatAll()` fails as a likely infinite loop. */
+private const val MAX_REPEAT_ALL_ITERATIONS = 1_000
 
 /** Returns a new [FhirPathQuantity] object with the numeric value negated. */
 private fun FhirPathQuantity.negate(): FhirPathQuantity =
