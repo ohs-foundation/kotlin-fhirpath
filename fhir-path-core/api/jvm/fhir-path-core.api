@@ -10,9 +10,11 @@ public final class dev/ohs/fhir/fhirpath/FhirPathEngine$Companion {
 
 public final class dev/ohs/fhir/fhirpath/FhirPathEngine$Config {
 	public final fun getCacheParsedExpressions ()Z
+	public final fun getResolveReference ()Lkotlin/jvm/functions/Function1;
 	public final fun getStrictMode ()Z
 	public final fun getTerminologyService ()Ldev/ohs/fhir/fhirpath/terminology/TerminologyService;
 	public final fun setCacheParsedExpressions (Z)V
+	public final fun setResolveReference (Lkotlin/jvm/functions/Function1;)V
 	public final fun setStrictMode (Z)V
 	public final fun setTerminologyService (Ldev/ohs/fhir/fhirpath/terminology/TerminologyService;)V
 }

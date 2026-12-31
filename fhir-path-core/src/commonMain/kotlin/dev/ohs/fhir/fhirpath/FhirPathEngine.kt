@@ -47,6 +47,14 @@ public constructor(
 
     /** Evaluates terminology functions such as `memberOf`, or null if there is none. */
     public var terminologyService: TerminologyService? = null
+
+    /**
+     * Resolves a reference for the FHIRPath function
+     * [`resolve()`](https://hl7.org/fhir/fhirpath.html#functions): returns the resource it refers
+     * to, or null if there is none. A reference to a contained resource (`#id`) or to the container
+     * resource (`#`) is found by the engine and does not reach this callback.
+     */
+    public var resolveReference: ((reference: String) -> Any?)? = null
   }
 
   // Parse trees are immutable and reused across resources, so cache them by expression string.
@@ -103,6 +111,7 @@ public constructor(
         rootResource = rootResource,
         variables = variables,
         traceHandler = traceHandler,
+        resolveReference = config.resolveReference,
       )
 
     return evaluator.visit(parsedExpression)
