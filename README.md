@@ -417,6 +417,21 @@ To explicitly unwrap a single FHIR primitive into its FHIRPath system value with
 use `getValue()` (e.g., `name.first().family.getValue()`, or `name.given.select(getValue())` for a
 collection).
 
+### Setting `%resource` and `%rootResource`
+
+By default, `%resource` and `%rootResource` both resolve to the evaluation base. When the base is an
+element within a resource, pass the containing resource as `resource`. When that resource is
+contained in another resource, pass the container as `rootResource` (it defaults to `resource`):
+
+```kotlin
+// %context is the item, %resource and %rootResource are the QuestionnaireResponse
+fhirPathEngine.evaluateExpression(
+  "%resource.status = 'completed' and answer.exists()",
+  base = questionnaireResponse.item.first(),
+  resource = questionnaireResponse,
+)
+```
+
 ### Setting a terminology service
 
 Terminology functions such as `memberOf` need a `TerminologyService`, which answers whether a code
