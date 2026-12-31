@@ -419,15 +419,15 @@ collection).
 
 ### Setting `%resource` and `%rootResource`
 
-By default, `%resource` and `%rootResource` both resolve to the evaluation base. When the base is an
-element within a resource, pass the containing resource as `resource`. When that resource is
-contained in another resource, pass the container as `rootResource` (it defaults to `resource`):
+By default, `%resource` and `%rootResource` both resolve to `context`. When `context` is an element
+within a resource, pass the containing resource as `resource`. When that resource is contained in
+another resource, pass the container as `rootResource` (it defaults to `resource`):
 
 ```kotlin
 // %context is the item, %resource and %rootResource are the QuestionnaireResponse
 fhirPathEngine.evaluateExpression(
   "%resource.status = 'completed' and answer.exists()",
-  base = questionnaireResponse.item.first(),
+  context = questionnaireResponse.item.first(),
   resource = questionnaireResponse,
 )
 ```

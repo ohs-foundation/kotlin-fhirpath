@@ -58,25 +58,26 @@ public constructor(
    * Evaluates a FHIRPath expression against a single FHIR resource.
    *
    * @param expression The FHIRPath string to evaluate (e.g., "Patient.name.given").
-   * @param base The initial FHIR resource or element to run the expression against.
+   * @param context The value of `%context`: the initial FHIR resource or element to run the
+   *   expression against.
+   * @param resource The value of `%resource`: the resource containing [context]. Defaults to
+   *   [context]. Set it when [context] is an element within a resource, e.g. a
+   *   `QuestionnaireResponse.item` within its `QuestionnaireResponse`.
+   * @param rootResource The value of `%rootResource`: the container resource of [resource] when it
+   *   is a contained resource. Defaults to [resource].
    * @param variables Environment variables accessible via `%name` syntax in the expression. A
    *   [Collection] value is exposed as a FHIRPath collection (with `null` items omitted), `null`
    *   evaluates to an empty collection, and any other value evaluates to a single-item collection.
-   * @param resource The value of `%resource`: the resource containing [base]. Defaults to [base].
-   *   Set it when [base] is an element within a resource, e.g. a `QuestionnaireResponse.item`
-   *   within its `QuestionnaireResponse`.
-   * @param rootResource The value of `%rootResource`: the container resource of [resource] when it
-   *   is a contained resource. Defaults to [resource].
    * @param traceHandler Receives the name and traced values of each `trace()` call in this
    *   evaluation, or null to ignore `trace()` calls.
    * @return A collection of elements as the result of the evaluation.
    */
   public fun evaluateExpression(
     expression: String,
-    base: Any?,
-    variables: Map<String, Any?> = emptyMap(),
-    resource: Any? = base,
+    context: Any?,
+    resource: Any? = context,
     rootResource: Any? = resource,
+    variables: Map<String, Any?> = emptyMap(),
     traceHandler: ((name: String, values: List<Any>) -> Unit)? = null,
   ): Collection<Any> {
     val parsedExpression =
@@ -97,11 +98,11 @@ public constructor(
         fhirModelNavigator = fhirModelNavigator,
         strictMode = config.strictMode,
         terminologyService = config.terminologyService,
-        traceHandler = traceHandler,
-        context = base,
+        context = context,
         resource = resource,
         rootResource = rootResource,
         variables = variables,
+        traceHandler = traceHandler,
       )
 
     return evaluator.visit(parsedExpression)
