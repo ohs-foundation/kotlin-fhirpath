@@ -67,8 +67,8 @@ public constructor(
    *   within its `QuestionnaireResponse`.
    * @param rootResource The value of `%rootResource`: the container resource of [resource] when it
    *   is a contained resource. Defaults to [resource].
-   * @param traceHandler Receives the name and entries of each `trace()` call in this evaluation, or
-   *   null to ignore `trace()` calls.
+   * @param traceHandler Receives the name and traced values of each `trace()` call in this
+   *   evaluation, or null to ignore `trace()` calls.
    * @return A collection of elements as the result of the evaluation.
    */
   public fun evaluateExpression(
@@ -77,7 +77,7 @@ public constructor(
     variables: Map<String, Any?> = emptyMap(),
     resource: Any? = base,
     rootResource: Any? = resource,
-    traceHandler: ((name: String, entries: List<TraceEntry>) -> Unit)? = null,
+    traceHandler: ((name: String, values: List<Any>) -> Unit)? = null,
   ): Collection<Any> {
     val parsedExpression =
       if (config.cacheParsedExpressions) {

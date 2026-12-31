@@ -20,15 +20,6 @@ public final class dev/ohs/fhir/fhirpath/FhirPathEngine$Config {
 public abstract interface annotation class dev/ohs/fhir/fhirpath/InternalFhirPathApi : java/lang/annotation/Annotation {
 }
 
-public final class dev/ohs/fhir/fhirpath/TraceEntry {
-	public fun <init> (Ljava/lang/Object;Ljava/lang/String;)V
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getPath ()Ljava/lang/String;
-	public final fun getValue ()Ljava/lang/Object;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
 public abstract interface class dev/ohs/fhir/fhirpath/terminology/TerminologyService {
 	public static final field Companion Ldev/ohs/fhir/fhirpath/terminology/TerminologyService$Companion;
 	public abstract fun memberOf (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/ohs/fhir/fhirpath/terminology/ValueSetMembership;

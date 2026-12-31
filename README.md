@@ -452,15 +452,22 @@ answer from another source, such as a terminology server, implement `Terminology
 
 ### Handling `trace()` output
 
-`trace()` produces no output unless you pass a `traceHandler` to `evaluateExpression`. The handler
-only receives the entries of that evaluation, so concurrent evaluations on a shared engine don't
-mix their traces:
+Pass a `traceHandler` to `evaluateExpression` to handle diagnostic output logged by FHIRPath's
+`trace()` function:
 
 ```kotlin
-fhirPathEngine.evaluateExpression("name.trace('names').given", patient) { name, entries ->
-  logger.debug("trace[$name]: $entries")
-}
+fhirPathEngine.evaluateExpression(
+  "name.trace('families', family).given",
+  patient,
+  traceHandler = { name, values ->
+    println("[$name] $values")
+    // [families] [Chalmers, Windsor]
+  },
+)
 ```
+
+Traced values are converted to FHIRPath system values where possible (for example, `FHIR.string` to
+`kotlin.String`).
 
 ## Developer Guide
 

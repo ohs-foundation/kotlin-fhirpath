@@ -60,11 +60,11 @@ private fun loadPatient(): Resource {
 
 private val engine = FhirPathEngine.forR4()
 
-/** Evaluates [expression] on [base] and returns the trace entries it emits, by trace name. */
-private fun traceOf(expression: String, base: Any?): Map<String, List<TraceEntry>> {
-  val traces = mutableMapOf<String, List<TraceEntry>>()
-  engine.evaluateExpression(expression, base) { name, entries ->
-    traces[name] = traces[name].orEmpty() + entries
+/** Evaluates [expression] on [base] and returns the traced values it emits, by trace name. */
+private fun traceOf(expression: String, base: Any?): Map<String, List<Any>> {
+  val traces = mutableMapOf<String, List<Any>>()
+  engine.evaluateExpression(expression, base) { name, values ->
+    traces[name] = traces[name].orEmpty() + values
   }
   return traces
 }
@@ -82,24 +82,15 @@ class TraceTest {
   fun `trace captures values with projection`() {
     val traces = traceOf("name.trace('families', family).given", loadPatient())
 
-    assertEquals(listOf("Chalmers", "Windsor"), traces["families"]!!.map { it.value })
+    assertEquals(listOf("Chalmers", "Windsor"), traces["families"])
   }
 
   @Test
-  fun `trace paths are derived from expression`() {
-    val traces = traceOf("name.trace('names')", loadPatient())
+  fun `trace projection supports index variable`() {
+    val traces =
+      traceOf("name.trace('indexed', \$index.toString() & ':' & family).given", loadPatient())
 
-    assertEquals(
-      listOf("Patient.name[0]", "Patient.name[1]", "Patient.name[2]"),
-      traces["names"]!!.map { it.path },
-    )
-  }
-
-  @Test
-  fun `trace with deeper path includes full expression`() {
-    val traces = traceOf("name.given.trace('givens')", loadPatient())
-
-    assertTrue(traces["givens"]!!.first().path.startsWith("Patient.name.given["))
+    assertEquals(listOf("0:Chalmers", "1:", "2:Windsor"), traces["indexed"])
   }
 
   @Test
@@ -119,7 +110,7 @@ class TraceTest {
   }
 
   @Test
-  fun `trace handler only receives entries from its own evaluation`() {
+  fun `trace handler only receives values from its own evaluation`() {
     val patient = loadPatient()
     val first = mutableListOf<String>()
     val second = mutableListOf<String>()
