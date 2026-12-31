@@ -82,9 +82,6 @@ public class FhirPathDecimal private constructor(internal val bigDecimal: BigDec
 
   public fun doubleValue(): Double = bigDecimal.doubleValue()
 
-  /** Returns the underlying ionspin [BigDecimal]. */
-  public fun asBigDecimal(): BigDecimal = bigDecimal
-
   override fun compareTo(other: FhirPathDecimal): Int = bigDecimal.compareTo(other.bigDecimal)
 
   /** Numeric equality, so `1.0 = 1.00` as the specification requires. */
@@ -104,7 +101,7 @@ public class FhirPathDecimal private constructor(internal val bigDecimal: BigDec
     public fun fromString(string: String): FhirPathDecimal =
       FhirPathDecimal(string.toBigDecimalPreservingScale())
 
-    public fun fromBigDecimal(bigDecimal: BigDecimal): FhirPathDecimal = FhirPathDecimal(bigDecimal)
+    internal fun fromBigDecimal(bigDecimal: BigDecimal): FhirPathDecimal = FhirPathDecimal(bigDecimal)
 
     public fun fromInt(int: Int): FhirPathDecimal = FhirPathDecimal(BigDecimal.fromInt(int))
 

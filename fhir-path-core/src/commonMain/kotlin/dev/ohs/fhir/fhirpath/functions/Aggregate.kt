@@ -76,7 +76,7 @@ internal fun Collection<Any>.avgFun(fhirPathTypeResolver: FhirPathTypeResolver):
   return listOf(
     when (val sum = converted.sumFun(fhirPathTypeResolver).single()) {
       is FhirPathDecimal -> sum / count
-      is FhirPathQuantity -> sum.copy(value = sum.value?.div(count))
+      is FhirPathQuantity -> FhirPathQuantity(value = sum.value?.div(count), unit = sum.unit)
       else -> error("Unexpected sum type in avg(): $sum")
     }
   )

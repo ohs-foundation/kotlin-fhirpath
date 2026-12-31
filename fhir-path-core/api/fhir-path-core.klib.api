@@ -47,10 +47,6 @@ final class dev.ohs.fhir.fhirpath.types/ClassInfo : dev.ohs.fhir.fhirpath.types/
     final val namespace // dev.ohs.fhir.fhirpath.types/ClassInfo.namespace|{}namespace[0]
         final fun <get-namespace>(): kotlin/String // dev.ohs.fhir.fhirpath.types/ClassInfo.namespace.<get-namespace>|<get-namespace>(){}[0]
 
-    final fun component1(): kotlin/String // dev.ohs.fhir.fhirpath.types/ClassInfo.component1|component1(){}[0]
-    final fun component2(): kotlin/String // dev.ohs.fhir.fhirpath.types/ClassInfo.component2|component2(){}[0]
-    final fun component3(): kotlin/String // dev.ohs.fhir.fhirpath.types/ClassInfo.component3|component3(){}[0]
-    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ...): dev.ohs.fhir.fhirpath.types/ClassInfo // dev.ohs.fhir.fhirpath.types/ClassInfo.copy|copy(kotlin.String;kotlin.String;kotlin.String){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.ohs.fhir.fhirpath.types/ClassInfo.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.ohs.fhir.fhirpath.types/ClassInfo.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // dev.ohs.fhir.fhirpath.types/ClassInfo.toString|toString(){}[0]
@@ -69,10 +65,6 @@ final class dev.ohs.fhir.fhirpath.types/FhirPathDate { // dev.ohs.fhir.fhirpath.
         final fun <get-year>(): kotlin/Int // dev.ohs.fhir.fhirpath.types/FhirPathDate.year.<get-year>|<get-year>(){}[0]
 
     final fun compareTo(dev.ohs.fhir.fhirpath.types/FhirPathDate): kotlin/Int? // dev.ohs.fhir.fhirpath.types/FhirPathDate.compareTo|compareTo(dev.ohs.fhir.fhirpath.types.FhirPathDate){}[0]
-    final fun component1(): kotlin/Int // dev.ohs.fhir.fhirpath.types/FhirPathDate.component1|component1(){}[0]
-    final fun component2(): kotlin/Int? // dev.ohs.fhir.fhirpath.types/FhirPathDate.component2|component2(){}[0]
-    final fun component3(): kotlin/Int? // dev.ohs.fhir.fhirpath.types/FhirPathDate.component3|component3(){}[0]
-    final fun copy(kotlin/Int = ..., kotlin/Int? = ..., kotlin/Int? = ...): dev.ohs.fhir.fhirpath.types/FhirPathDate // dev.ohs.fhir.fhirpath.types/FhirPathDate.copy|copy(kotlin.Int;kotlin.Int?;kotlin.Int?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.ohs.fhir.fhirpath.types/FhirPathDate.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.ohs.fhir.fhirpath.types/FhirPathDate.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // dev.ohs.fhir.fhirpath.types/FhirPathDate.toString|toString(){}[0]
@@ -95,7 +87,7 @@ final class dev.ohs.fhir.fhirpath.types/FhirPathDate { // dev.ohs.fhir.fhirpath.
 }
 
 final class dev.ohs.fhir.fhirpath.types/FhirPathDateTime { // dev.ohs.fhir.fhirpath.types/FhirPathDateTime|null[0]
-    constructor <init>(kotlin/Int, kotlin/Int? = ..., kotlin/Int? = ..., kotlin/Int? = ..., kotlin/Int? = ..., com.ionspin.kotlin.bignum.decimal/BigDecimal? = ..., kotlinx.datetime/UtcOffset? = ...) // dev.ohs.fhir.fhirpath.types/FhirPathDateTime.<init>|<init>(kotlin.Int;kotlin.Int?;kotlin.Int?;kotlin.Int?;kotlin.Int?;com.ionspin.kotlin.bignum.decimal.BigDecimal?;kotlinx.datetime.UtcOffset?){}[0]
+    constructor <init>(kotlin/Int, kotlin/Int? = ..., kotlin/Int? = ..., kotlin/Int? = ..., kotlin/Int? = ..., dev.ohs.fhir.fhirpath.types/FhirPathDecimal? = ..., kotlinx.datetime/UtcOffset? = ...) // dev.ohs.fhir.fhirpath.types/FhirPathDateTime.<init>|<init>(kotlin.Int;kotlin.Int?;kotlin.Int?;kotlin.Int?;kotlin.Int?;dev.ohs.fhir.fhirpath.types.FhirPathDecimal?;kotlinx.datetime.UtcOffset?){}[0]
 
     final val day // dev.ohs.fhir.fhirpath.types/FhirPathDateTime.day|{}day[0]
         final fun <get-day>(): kotlin/Int? // dev.ohs.fhir.fhirpath.types/FhirPathDateTime.day.<get-day>|<get-day>(){}[0]
@@ -108,21 +100,13 @@ final class dev.ohs.fhir.fhirpath.types/FhirPathDateTime { // dev.ohs.fhir.fhirp
     final val precision // dev.ohs.fhir.fhirpath.types/FhirPathDateTime.precision|{}precision[0]
         final fun <get-precision>(): dev.ohs.fhir.fhirpath.types/FhirPathDateTime.Precision // dev.ohs.fhir.fhirpath.types/FhirPathDateTime.precision.<get-precision>|<get-precision>(){}[0]
     final val second // dev.ohs.fhir.fhirpath.types/FhirPathDateTime.second|{}second[0]
-        final fun <get-second>(): com.ionspin.kotlin.bignum.decimal/BigDecimal? // dev.ohs.fhir.fhirpath.types/FhirPathDateTime.second.<get-second>|<get-second>(){}[0]
+        final fun <get-second>(): dev.ohs.fhir.fhirpath.types/FhirPathDecimal? // dev.ohs.fhir.fhirpath.types/FhirPathDateTime.second.<get-second>|<get-second>(){}[0]
     final val utcOffset // dev.ohs.fhir.fhirpath.types/FhirPathDateTime.utcOffset|{}utcOffset[0]
         final fun <get-utcOffset>(): kotlinx.datetime/UtcOffset? // dev.ohs.fhir.fhirpath.types/FhirPathDateTime.utcOffset.<get-utcOffset>|<get-utcOffset>(){}[0]
     final val year // dev.ohs.fhir.fhirpath.types/FhirPathDateTime.year|{}year[0]
         final fun <get-year>(): kotlin/Int // dev.ohs.fhir.fhirpath.types/FhirPathDateTime.year.<get-year>|<get-year>(){}[0]
 
     final fun compareTo(dev.ohs.fhir.fhirpath.types/FhirPathDateTime): kotlin/Int? // dev.ohs.fhir.fhirpath.types/FhirPathDateTime.compareTo|compareTo(dev.ohs.fhir.fhirpath.types.FhirPathDateTime){}[0]
-    final fun component1(): kotlin/Int // dev.ohs.fhir.fhirpath.types/FhirPathDateTime.component1|component1(){}[0]
-    final fun component2(): kotlin/Int? // dev.ohs.fhir.fhirpath.types/FhirPathDateTime.component2|component2(){}[0]
-    final fun component3(): kotlin/Int? // dev.ohs.fhir.fhirpath.types/FhirPathDateTime.component3|component3(){}[0]
-    final fun component4(): kotlin/Int? // dev.ohs.fhir.fhirpath.types/FhirPathDateTime.component4|component4(){}[0]
-    final fun component5(): kotlin/Int? // dev.ohs.fhir.fhirpath.types/FhirPathDateTime.component5|component5(){}[0]
-    final fun component6(): com.ionspin.kotlin.bignum.decimal/BigDecimal? // dev.ohs.fhir.fhirpath.types/FhirPathDateTime.component6|component6(){}[0]
-    final fun component7(): kotlinx.datetime/UtcOffset? // dev.ohs.fhir.fhirpath.types/FhirPathDateTime.component7|component7(){}[0]
-    final fun copy(kotlin/Int = ..., kotlin/Int? = ..., kotlin/Int? = ..., kotlin/Int? = ..., kotlin/Int? = ..., com.ionspin.kotlin.bignum.decimal/BigDecimal? = ..., kotlinx.datetime/UtcOffset? = ...): dev.ohs.fhir.fhirpath.types/FhirPathDateTime // dev.ohs.fhir.fhirpath.types/FhirPathDateTime.copy|copy(kotlin.Int;kotlin.Int?;kotlin.Int?;kotlin.Int?;kotlin.Int?;com.ionspin.kotlin.bignum.decimal.BigDecimal?;kotlinx.datetime.UtcOffset?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.ohs.fhir.fhirpath.types/FhirPathDateTime.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.ohs.fhir.fhirpath.types/FhirPathDateTime.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // dev.ohs.fhir.fhirpath.types/FhirPathDateTime.toString|toString(){}[0]
@@ -151,7 +135,6 @@ final class dev.ohs.fhir.fhirpath.types/FhirPathDecimal : kotlin/Comparable<dev.
     final val decimalPlaces // dev.ohs.fhir.fhirpath.types/FhirPathDecimal.decimalPlaces|{}decimalPlaces[0]
         final fun <get-decimalPlaces>(): kotlin/Long // dev.ohs.fhir.fhirpath.types/FhirPathDecimal.decimalPlaces.<get-decimalPlaces>|<get-decimalPlaces>(){}[0]
 
-    final fun asBigDecimal(): com.ionspin.kotlin.bignum.decimal/BigDecimal // dev.ohs.fhir.fhirpath.types/FhirPathDecimal.asBigDecimal|asBigDecimal(){}[0]
     final fun compareTo(dev.ohs.fhir.fhirpath.types/FhirPathDecimal): kotlin/Int // dev.ohs.fhir.fhirpath.types/FhirPathDecimal.compareTo|compareTo(dev.ohs.fhir.fhirpath.types.FhirPathDecimal){}[0]
     final fun doubleValue(): kotlin/Double // dev.ohs.fhir.fhirpath.types/FhirPathDecimal.doubleValue|doubleValue(){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.ohs.fhir.fhirpath.types/FhirPathDecimal.equals|equals(kotlin.Any?){}[0]
@@ -166,7 +149,6 @@ final class dev.ohs.fhir.fhirpath.types/FhirPathDecimal : kotlin/Comparable<dev.
         final val ZERO // dev.ohs.fhir.fhirpath.types/FhirPathDecimal.Companion.ZERO|{}ZERO[0]
             final fun <get-ZERO>(): dev.ohs.fhir.fhirpath.types/FhirPathDecimal // dev.ohs.fhir.fhirpath.types/FhirPathDecimal.Companion.ZERO.<get-ZERO>|<get-ZERO>(){}[0]
 
-        final fun fromBigDecimal(com.ionspin.kotlin.bignum.decimal/BigDecimal): dev.ohs.fhir.fhirpath.types/FhirPathDecimal // dev.ohs.fhir.fhirpath.types/FhirPathDecimal.Companion.fromBigDecimal|fromBigDecimal(com.ionspin.kotlin.bignum.decimal.BigDecimal){}[0]
         final fun fromDouble(kotlin/Double): dev.ohs.fhir.fhirpath.types/FhirPathDecimal // dev.ohs.fhir.fhirpath.types/FhirPathDecimal.Companion.fromDouble|fromDouble(kotlin.Double){}[0]
         final fun fromInt(kotlin/Int): dev.ohs.fhir.fhirpath.types/FhirPathDecimal // dev.ohs.fhir.fhirpath.types/FhirPathDecimal.Companion.fromInt|fromInt(kotlin.Int){}[0]
         final fun fromLong(kotlin/Long): dev.ohs.fhir.fhirpath.types/FhirPathDecimal // dev.ohs.fhir.fhirpath.types/FhirPathDecimal.Companion.fromLong|fromLong(kotlin.Long){}[0]
@@ -182,16 +164,13 @@ final class dev.ohs.fhir.fhirpath.types/FhirPathQuantity { // dev.ohs.fhir.fhirp
     final val value // dev.ohs.fhir.fhirpath.types/FhirPathQuantity.value|{}value[0]
         final fun <get-value>(): dev.ohs.fhir.fhirpath.types/FhirPathDecimal? // dev.ohs.fhir.fhirpath.types/FhirPathQuantity.value.<get-value>|<get-value>(){}[0]
 
-    final fun component1(): dev.ohs.fhir.fhirpath.types/FhirPathDecimal? // dev.ohs.fhir.fhirpath.types/FhirPathQuantity.component1|component1(){}[0]
-    final fun component2(): kotlin/String? // dev.ohs.fhir.fhirpath.types/FhirPathQuantity.component2|component2(){}[0]
-    final fun copy(dev.ohs.fhir.fhirpath.types/FhirPathDecimal? = ..., kotlin/String? = ...): dev.ohs.fhir.fhirpath.types/FhirPathQuantity // dev.ohs.fhir.fhirpath.types/FhirPathQuantity.copy|copy(dev.ohs.fhir.fhirpath.types.FhirPathDecimal?;kotlin.String?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.ohs.fhir.fhirpath.types/FhirPathQuantity.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.ohs.fhir.fhirpath.types/FhirPathQuantity.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // dev.ohs.fhir.fhirpath.types/FhirPathQuantity.toString|toString(){}[0]
 }
 
 final class dev.ohs.fhir.fhirpath.types/FhirPathTime { // dev.ohs.fhir.fhirpath.types/FhirPathTime|null[0]
-    constructor <init>(kotlin/Int, kotlin/Int? = ..., com.ionspin.kotlin.bignum.decimal/BigDecimal? = ...) // dev.ohs.fhir.fhirpath.types/FhirPathTime.<init>|<init>(kotlin.Int;kotlin.Int?;com.ionspin.kotlin.bignum.decimal.BigDecimal?){}[0]
+    constructor <init>(kotlin/Int, kotlin/Int? = ..., dev.ohs.fhir.fhirpath.types/FhirPathDecimal? = ...) // dev.ohs.fhir.fhirpath.types/FhirPathTime.<init>|<init>(kotlin.Int;kotlin.Int?;dev.ohs.fhir.fhirpath.types.FhirPathDecimal?){}[0]
 
     final val hour // dev.ohs.fhir.fhirpath.types/FhirPathTime.hour|{}hour[0]
         final fun <get-hour>(): kotlin/Int // dev.ohs.fhir.fhirpath.types/FhirPathTime.hour.<get-hour>|<get-hour>(){}[0]
@@ -200,13 +179,9 @@ final class dev.ohs.fhir.fhirpath.types/FhirPathTime { // dev.ohs.fhir.fhirpath.
     final val precision // dev.ohs.fhir.fhirpath.types/FhirPathTime.precision|{}precision[0]
         final fun <get-precision>(): dev.ohs.fhir.fhirpath.types/FhirPathTime.Precision // dev.ohs.fhir.fhirpath.types/FhirPathTime.precision.<get-precision>|<get-precision>(){}[0]
     final val second // dev.ohs.fhir.fhirpath.types/FhirPathTime.second|{}second[0]
-        final fun <get-second>(): com.ionspin.kotlin.bignum.decimal/BigDecimal? // dev.ohs.fhir.fhirpath.types/FhirPathTime.second.<get-second>|<get-second>(){}[0]
+        final fun <get-second>(): dev.ohs.fhir.fhirpath.types/FhirPathDecimal? // dev.ohs.fhir.fhirpath.types/FhirPathTime.second.<get-second>|<get-second>(){}[0]
 
     final fun compareTo(dev.ohs.fhir.fhirpath.types/FhirPathTime): kotlin/Int? // dev.ohs.fhir.fhirpath.types/FhirPathTime.compareTo|compareTo(dev.ohs.fhir.fhirpath.types.FhirPathTime){}[0]
-    final fun component1(): kotlin/Int // dev.ohs.fhir.fhirpath.types/FhirPathTime.component1|component1(){}[0]
-    final fun component2(): kotlin/Int? // dev.ohs.fhir.fhirpath.types/FhirPathTime.component2|component2(){}[0]
-    final fun component3(): com.ionspin.kotlin.bignum.decimal/BigDecimal? // dev.ohs.fhir.fhirpath.types/FhirPathTime.component3|component3(){}[0]
-    final fun copy(kotlin/Int = ..., kotlin/Int? = ..., com.ionspin.kotlin.bignum.decimal/BigDecimal? = ...): dev.ohs.fhir.fhirpath.types/FhirPathTime // dev.ohs.fhir.fhirpath.types/FhirPathTime.copy|copy(kotlin.Int;kotlin.Int?;com.ionspin.kotlin.bignum.decimal.BigDecimal?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.ohs.fhir.fhirpath.types/FhirPathTime.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.ohs.fhir.fhirpath.types/FhirPathTime.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // dev.ohs.fhir.fhirpath.types/FhirPathTime.toString|toString(){}[0]
@@ -224,7 +199,6 @@ final class dev.ohs.fhir.fhirpath.types/FhirPathTime { // dev.ohs.fhir.fhirpath.
     }
 
     final object Companion { // dev.ohs.fhir.fhirpath.types/FhirPathTime.Companion|null[0]
-        final fun fromLocalTime(kotlinx.datetime/LocalTime): dev.ohs.fhir.fhirpath.types/FhirPathTime // dev.ohs.fhir.fhirpath.types/FhirPathTime.Companion.fromLocalTime|fromLocalTime(kotlinx.datetime.LocalTime){}[0]
         final fun fromString(kotlin/String): dev.ohs.fhir.fhirpath.types/FhirPathTime // dev.ohs.fhir.fhirpath.types/FhirPathTime.Companion.fromString|fromString(kotlin.String){}[0]
     }
 }
@@ -239,10 +213,6 @@ final class dev.ohs.fhir.fhirpath.types/SimpleTypeInfo : dev.ohs.fhir.fhirpath.t
     final val namespace // dev.ohs.fhir.fhirpath.types/SimpleTypeInfo.namespace|{}namespace[0]
         final fun <get-namespace>(): kotlin/String // dev.ohs.fhir.fhirpath.types/SimpleTypeInfo.namespace.<get-namespace>|<get-namespace>(){}[0]
 
-    final fun component1(): kotlin/String // dev.ohs.fhir.fhirpath.types/SimpleTypeInfo.component1|component1(){}[0]
-    final fun component2(): kotlin/String // dev.ohs.fhir.fhirpath.types/SimpleTypeInfo.component2|component2(){}[0]
-    final fun component3(): kotlin/String // dev.ohs.fhir.fhirpath.types/SimpleTypeInfo.component3|component3(){}[0]
-    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ...): dev.ohs.fhir.fhirpath.types/SimpleTypeInfo // dev.ohs.fhir.fhirpath.types/SimpleTypeInfo.copy|copy(kotlin.String;kotlin.String;kotlin.String){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.ohs.fhir.fhirpath.types/SimpleTypeInfo.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.ohs.fhir.fhirpath.types/SimpleTypeInfo.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // dev.ohs.fhir.fhirpath.types/SimpleTypeInfo.toString|toString(){}[0]
@@ -280,13 +250,7 @@ final class dev.ohs.fhir.fhirpath/TraceEntry { // dev.ohs.fhir.fhirpath/TraceEnt
     final val value // dev.ohs.fhir.fhirpath/TraceEntry.value|{}value[0]
         final fun <get-value>(): kotlin/Any // dev.ohs.fhir.fhirpath/TraceEntry.value.<get-value>|<get-value>(){}[0]
 
-    final fun component1(): kotlin/Any // dev.ohs.fhir.fhirpath/TraceEntry.component1|component1(){}[0]
-    final fun component2(): kotlin/String // dev.ohs.fhir.fhirpath/TraceEntry.component2|component2(){}[0]
-    final fun copy(kotlin/Any = ..., kotlin/String = ...): dev.ohs.fhir.fhirpath/TraceEntry // dev.ohs.fhir.fhirpath/TraceEntry.copy|copy(kotlin.Any;kotlin.String){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.ohs.fhir.fhirpath/TraceEntry.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.ohs.fhir.fhirpath/TraceEntry.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // dev.ohs.fhir.fhirpath/TraceEntry.toString|toString(){}[0]
 }
-
-final fun (dev.ohs.fhir.fhirpath.types/FhirPathQuantity).dev.ohs.fhir.fhirpath/toEqualCanonicalized(): dev.ohs.fhir.fhirpath.types/FhirPathQuantity // dev.ohs.fhir.fhirpath/toEqualCanonicalized|toEqualCanonicalized@dev.ohs.fhir.fhirpath.types.FhirPathQuantity(){}[0]
-final fun (dev.ohs.fhir.fhirpath.types/FhirPathQuantity).dev.ohs.fhir.fhirpath/toEquivalentCanonicalized(): dev.ohs.fhir.fhirpath.types/FhirPathQuantity // dev.ohs.fhir.fhirpath/toEquivalentCanonicalized|toEquivalentCanonicalized@dev.ohs.fhir.fhirpath.types.FhirPathQuantity(){}[0]

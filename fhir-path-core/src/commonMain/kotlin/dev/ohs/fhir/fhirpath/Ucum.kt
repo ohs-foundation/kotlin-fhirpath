@@ -44,6 +44,7 @@ private val VARIABLE_CALENDAR_DURATIONS = setOf("year", "years", "month", "month
  *
  * See [specification](https://hl7.org/fhirpath/STU3/en/#time-valued-quantities).
  */
+@InternalFhirPathApi
 public fun FhirPathQuantity.toEqualCanonicalized(): FhirPathQuantity =
   toEqualUcumDefiniteDuration().toCanonicalizedUcumUnit()
 
@@ -58,6 +59,7 @@ public fun FhirPathQuantity.toEqualCanonicalized(): FhirPathQuantity =
  *
  * See [specification](https://hl7.org/fhirpath/STU3/en/#time-valued-quantities).
  */
+@InternalFhirPathApi
 public fun FhirPathQuantity.toEquivalentCanonicalized(): FhirPathQuantity =
   toEquivalentUcumDefiniteDuration().toCanonicalizedUcumUnit()
 
