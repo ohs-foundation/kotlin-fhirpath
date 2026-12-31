@@ -53,7 +53,7 @@ internal object FhirR5ModelNavigator : FhirModelNavigator() {
     return any.unwrapChoiceValue() ?: any
   }
 
-  override fun getAllChildren(obj: Any): Collection<Any> =
+  override fun getChildren(obj: Any): Collection<Any> =
     when (obj) {
       is Resource -> obj.getAllChildren()
       is Element -> obj.getAllChildren()
