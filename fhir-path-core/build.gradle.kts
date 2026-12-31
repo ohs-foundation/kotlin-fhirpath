@@ -137,7 +137,7 @@ mavenPublishing {
         developers {
             developer {
                 id = "ohs-foundation"
-                name = "Open Heath Stack Foundation"
+                name = "Open Health Stack Foundation"
                 url = "https://ohs.dev/"
             }
         }
