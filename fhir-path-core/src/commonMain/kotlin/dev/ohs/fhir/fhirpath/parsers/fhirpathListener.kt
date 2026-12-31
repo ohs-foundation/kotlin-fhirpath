@@ -21,6 +21,20 @@ import org.antlr.v4.kotlinruntime.tree.ParseTreeListener
 /** This interface defines a complete listener for a parse tree produced by [fhirpathParser]. */
 internal interface fhirpathListener : ParseTreeListener {
   /**
+   * Enter a parse tree produced by [fhirpathParser.entireExpression].
+   *
+   * @param ctx The parse tree
+   */
+  public fun enterEntireExpression(ctx: fhirpathParser.EntireExpressionContext)
+
+  /**
+   * Exit a parse tree produced by [fhirpathParser.entireExpression].
+   *
+   * @param ctx The parse tree
+   */
+  public fun exitEntireExpression(ctx: fhirpathParser.EntireExpressionContext)
+
+  /**
    * Enter a parse tree produced by the `indexerExpression` labeled alternative in
    * [fhirpathParser.expression].
    *
@@ -307,6 +321,22 @@ internal interface fhirpathListener : ParseTreeListener {
   public fun exitParenthesizedTerm(ctx: fhirpathParser.ParenthesizedTermContext)
 
   /**
+   * Enter a parse tree produced by the `instanceSelectorTerm` labeled alternative in
+   * [fhirpathParser.term].
+   *
+   * @param ctx The parse tree
+   */
+  public fun enterInstanceSelectorTerm(ctx: fhirpathParser.InstanceSelectorTermContext)
+
+  /**
+   * Exit a parse tree produced by the `instanceSelectorTerm` labeled alternative in
+   * [fhirpathParser.term].
+   *
+   * @param ctx The parse tree
+   */
+  public fun exitInstanceSelectorTerm(ctx: fhirpathParser.InstanceSelectorTermContext)
+
+  /**
    * Enter a parse tree produced by the `nullLiteral` labeled alternative in
    * [fhirpathParser.literal].
    *
@@ -369,6 +399,22 @@ internal interface fhirpathListener : ParseTreeListener {
    * @param ctx The parse tree
    */
   public fun exitNumberLiteral(ctx: fhirpathParser.NumberLiteralContext)
+
+  /**
+   * Enter a parse tree produced by the `longNumberLiteral` labeled alternative in
+   * [fhirpathParser.literal].
+   *
+   * @param ctx The parse tree
+   */
+  public fun enterLongNumberLiteral(ctx: fhirpathParser.LongNumberLiteralContext)
+
+  /**
+   * Exit a parse tree produced by the `longNumberLiteral` labeled alternative in
+   * [fhirpathParser.literal].
+   *
+   * @param ctx The parse tree
+   */
+  public fun exitLongNumberLiteral(ctx: fhirpathParser.LongNumberLiteralContext)
 
   /**
    * Enter a parse tree produced by the `dateLiteral` labeled alternative in
@@ -543,6 +589,22 @@ internal interface fhirpathListener : ParseTreeListener {
   public fun exitFunction(ctx: fhirpathParser.FunctionContext)
 
   /**
+   * Enter a parse tree produced by the `sortDirectionArgument` labeled alternative in
+   * [fhirpathParser.sortArgument].
+   *
+   * @param ctx The parse tree
+   */
+  public fun enterSortDirectionArgument(ctx: fhirpathParser.SortDirectionArgumentContext)
+
+  /**
+   * Exit a parse tree produced by the `sortDirectionArgument` labeled alternative in
+   * [fhirpathParser.sortArgument].
+   *
+   * @param ctx The parse tree
+   */
+  public fun exitSortDirectionArgument(ctx: fhirpathParser.SortDirectionArgumentContext)
+
+  /**
    * Enter a parse tree produced by [fhirpathParser.paramList].
    *
    * @param ctx The parse tree
@@ -555,6 +617,34 @@ internal interface fhirpathListener : ParseTreeListener {
    * @param ctx The parse tree
    */
   public fun exitParamList(ctx: fhirpathParser.ParamListContext)
+
+  /**
+   * Enter a parse tree produced by [fhirpathParser.instanceSelector].
+   *
+   * @param ctx The parse tree
+   */
+  public fun enterInstanceSelector(ctx: fhirpathParser.InstanceSelectorContext)
+
+  /**
+   * Exit a parse tree produced by [fhirpathParser.instanceSelector].
+   *
+   * @param ctx The parse tree
+   */
+  public fun exitInstanceSelector(ctx: fhirpathParser.InstanceSelectorContext)
+
+  /**
+   * Enter a parse tree produced by [fhirpathParser.instanceElementSelector].
+   *
+   * @param ctx The parse tree
+   */
+  public fun enterInstanceElementSelector(ctx: fhirpathParser.InstanceElementSelectorContext)
+
+  /**
+   * Exit a parse tree produced by [fhirpathParser.instanceElementSelector].
+   *
+   * @param ctx The parse tree
+   */
+  public fun exitInstanceElementSelector(ctx: fhirpathParser.InstanceElementSelectorContext)
 
   /**
    * Enter a parse tree produced by [fhirpathParser.quantity].

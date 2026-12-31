@@ -25,6 +25,14 @@ import org.antlr.v4.kotlinruntime.tree.ParseTreeVisitor
  */
 internal interface fhirpathVisitor<T> : ParseTreeVisitor<T> {
   /**
+   * Visit a parse tree produced by [fhirpathParser.entireExpression].
+   *
+   * @param ctx The parse tree
+   * @return The visitor result
+   */
+  public fun visitEntireExpression(ctx: fhirpathParser.EntireExpressionContext): T
+
+  /**
    * Visit a parse tree produced by the `indexerExpression` labeled alternative in
    * [fhirpathParser.expression].
    *
@@ -186,6 +194,15 @@ internal interface fhirpathVisitor<T> : ParseTreeVisitor<T> {
   public fun visitParenthesizedTerm(ctx: fhirpathParser.ParenthesizedTermContext): T
 
   /**
+   * Visit a parse tree produced by the `instanceSelectorTerm` labeled alternative in
+   * [fhirpathParser.term].
+   *
+   * @param ctx The parse tree
+   * @return The visitor result
+   */
+  public fun visitInstanceSelectorTerm(ctx: fhirpathParser.InstanceSelectorTermContext): T
+
+  /**
    * Visit a parse tree produced by the `nullLiteral` labeled alternative in
    * [fhirpathParser.literal].
    *
@@ -220,6 +237,15 @@ internal interface fhirpathVisitor<T> : ParseTreeVisitor<T> {
    * @return The visitor result
    */
   public fun visitNumberLiteral(ctx: fhirpathParser.NumberLiteralContext): T
+
+  /**
+   * Visit a parse tree produced by the `longNumberLiteral` labeled alternative in
+   * [fhirpathParser.literal].
+   *
+   * @param ctx The parse tree
+   * @return The visitor result
+   */
+  public fun visitLongNumberLiteral(ctx: fhirpathParser.LongNumberLiteralContext): T
 
   /**
    * Visit a parse tree produced by the `dateLiteral` labeled alternative in
@@ -319,12 +345,37 @@ internal interface fhirpathVisitor<T> : ParseTreeVisitor<T> {
   public fun visitFunction(ctx: fhirpathParser.FunctionContext): T
 
   /**
+   * Visit a parse tree produced by the `sortDirectionArgument` labeled alternative in
+   * [fhirpathParser.sortArgument].
+   *
+   * @param ctx The parse tree
+   * @return The visitor result
+   */
+  public fun visitSortDirectionArgument(ctx: fhirpathParser.SortDirectionArgumentContext): T
+
+  /**
    * Visit a parse tree produced by [fhirpathParser.paramList].
    *
    * @param ctx The parse tree
    * @return The visitor result
    */
   public fun visitParamList(ctx: fhirpathParser.ParamListContext): T
+
+  /**
+   * Visit a parse tree produced by [fhirpathParser.instanceSelector].
+   *
+   * @param ctx The parse tree
+   * @return The visitor result
+   */
+  public fun visitInstanceSelector(ctx: fhirpathParser.InstanceSelectorContext): T
+
+  /**
+   * Visit a parse tree produced by [fhirpathParser.instanceElementSelector].
+   *
+   * @param ctx The parse tree
+   * @return The visitor result
+   */
+  public fun visitInstanceElementSelector(ctx: fhirpathParser.InstanceElementSelectorContext): T
 
   /**
    * Visit a parse tree produced by [fhirpathParser.quantity].

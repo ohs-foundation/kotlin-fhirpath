@@ -26,6 +26,11 @@ import org.antlr.v4.kotlinruntime.tree.AbstractParseTreeVisitor
  */
 internal abstract class fhirpathBaseVisitor<T> : AbstractParseTreeVisitor<T>(), fhirpathVisitor<T> {
   /** The default implementation returns the result of calling [visitChildren] on [ctx]. */
+  override fun visitEntireExpression(ctx: fhirpathParser.EntireExpressionContext): T {
+    return this.visitChildren(ctx)
+  }
+
+  /** The default implementation returns the result of calling [visitChildren] on [ctx]. */
   override fun visitIndexerExpression(ctx: fhirpathParser.IndexerExpressionContext): T {
     return this.visitChildren(ctx)
   }
@@ -118,6 +123,11 @@ internal abstract class fhirpathBaseVisitor<T> : AbstractParseTreeVisitor<T>(), 
   }
 
   /** The default implementation returns the result of calling [visitChildren] on [ctx]. */
+  override fun visitInstanceSelectorTerm(ctx: fhirpathParser.InstanceSelectorTermContext): T {
+    return this.visitChildren(ctx)
+  }
+
+  /** The default implementation returns the result of calling [visitChildren] on [ctx]. */
   override fun visitNullLiteral(ctx: fhirpathParser.NullLiteralContext): T {
     return this.visitChildren(ctx)
   }
@@ -134,6 +144,11 @@ internal abstract class fhirpathBaseVisitor<T> : AbstractParseTreeVisitor<T>(), 
 
   /** The default implementation returns the result of calling [visitChildren] on [ctx]. */
   override fun visitNumberLiteral(ctx: fhirpathParser.NumberLiteralContext): T {
+    return this.visitChildren(ctx)
+  }
+
+  /** The default implementation returns the result of calling [visitChildren] on [ctx]. */
+  override fun visitLongNumberLiteral(ctx: fhirpathParser.LongNumberLiteralContext): T {
     return this.visitChildren(ctx)
   }
 
@@ -193,7 +208,22 @@ internal abstract class fhirpathBaseVisitor<T> : AbstractParseTreeVisitor<T>(), 
   }
 
   /** The default implementation returns the result of calling [visitChildren] on [ctx]. */
+  override fun visitSortDirectionArgument(ctx: fhirpathParser.SortDirectionArgumentContext): T {
+    return this.visitChildren(ctx)
+  }
+
+  /** The default implementation returns the result of calling [visitChildren] on [ctx]. */
   override fun visitParamList(ctx: fhirpathParser.ParamListContext): T {
+    return this.visitChildren(ctx)
+  }
+
+  /** The default implementation returns the result of calling [visitChildren] on [ctx]. */
+  override fun visitInstanceSelector(ctx: fhirpathParser.InstanceSelectorContext): T {
+    return this.visitChildren(ctx)
+  }
+
+  /** The default implementation returns the result of calling [visitChildren] on [ctx]. */
+  override fun visitInstanceElementSelector(ctx: fhirpathParser.InstanceElementSelectorContext): T {
     return this.visitChildren(ctx)
   }
 

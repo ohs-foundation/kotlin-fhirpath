@@ -474,7 +474,7 @@ Traced values are converted to FHIRPath system values where possible (for exampl
 ### Code Generation
 
 This project tracks generated source code in version control under `src/commonMain/kotlin/...` to eliminate unnecessary build-time codegen overhead during routine builds:
-* **[ANTLR parser](fhir-path-core/src/commonMain/kotlin/dev/ohs/fhir/fhirpath/parsers)**: Generated from the formal [FHIRPath grammar](third_party/fhirpath-2.0.0).
+* **[ANTLR parser](fhir-path-core/src/commonMain/kotlin/dev/ohs/fhir/fhirpath/parsers)**: Generated from the formal [FHIRPath grammar](third_party/fhirpath-3.0.0).
 * **[UCUM helpers](fhir-path-core/src/commonMain/kotlin/dev/ohs/fhir/fhirpath/ucum)**: Generated from [ucum-essence.xml](third_party/ucum/ucum-essence.xml).
 * **Model extensions** ([R4](fhir-path-r4/src/commonMain/kotlin/dev/ohs/fhir/model/r4/ext), [R4B](fhir-path-r4b/src/commonMain/kotlin/dev/ohs/fhir/model/r4b/ext), and [R5](fhir-path-r5/src/commonMain/kotlin/dev/ohs/fhir/model/r5/ext)): Generated from FHIR StructureDefinitions.
 
@@ -634,9 +634,9 @@ related repositories for code generation and testing purposes:
     ([commit](https://github.com/FHIR/fhir-test-cases/tree/dc86fa6f5225ac27b42046bb3ba2254ff688d3df/r4)).
     The XML and JSON resource files in the fhir-test-cases repository are inconsistent; we use XML
     files converted to JSON.
-- [`fhirpath-2.0.0`](third_party/fhirpath-2.0.0/): the formal
-  [ANTLR grammar](https://hl7.org/fhirpath/N1/grammar.html) from the FHIRPath Normative Release
-  [N1 (v2.0.0)](https://hl7.org/fhirpath/N1/)
+- [`fhirpath-3.0.0`](third_party/fhirpath-3.0.0/): the formal
+  [ANTLR grammar](https://hl7.org/fhirpath/STU3/en/fhirpath.g4) from
+  [FHIRPath STU3 (v3.0.0)](https://hl7.org/fhirpath/STU3/en/)
 - [`hl7.fhir.r4.core`](third_party/hl7.fhir.r4.core/): content from
   [FHIR R4](https://hl7.org/fhir/R4/) for code generation
 - [`hl7.fhir.r4b.core`](third_party/hl7.fhir.r4b.core/): content from

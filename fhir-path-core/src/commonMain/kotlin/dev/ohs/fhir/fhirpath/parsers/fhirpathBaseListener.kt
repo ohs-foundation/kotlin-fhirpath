@@ -26,6 +26,12 @@ import org.antlr.v4.kotlinruntime.tree.TerminalNode
  */
 internal open class fhirpathBaseListener : fhirpathListener {
   /** The default implementation does nothing. */
+  override fun enterEntireExpression(ctx: fhirpathParser.EntireExpressionContext) {}
+
+  /** The default implementation does nothing. */
+  override fun exitEntireExpression(ctx: fhirpathParser.EntireExpressionContext) {}
+
+  /** The default implementation does nothing. */
   override fun enterIndexerExpression(ctx: fhirpathParser.IndexerExpressionContext) {}
 
   /** The default implementation does nothing. */
@@ -134,6 +140,12 @@ internal open class fhirpathBaseListener : fhirpathListener {
   override fun exitParenthesizedTerm(ctx: fhirpathParser.ParenthesizedTermContext) {}
 
   /** The default implementation does nothing. */
+  override fun enterInstanceSelectorTerm(ctx: fhirpathParser.InstanceSelectorTermContext) {}
+
+  /** The default implementation does nothing. */
+  override fun exitInstanceSelectorTerm(ctx: fhirpathParser.InstanceSelectorTermContext) {}
+
+  /** The default implementation does nothing. */
   override fun enterNullLiteral(ctx: fhirpathParser.NullLiteralContext) {}
 
   /** The default implementation does nothing. */
@@ -156,6 +168,12 @@ internal open class fhirpathBaseListener : fhirpathListener {
 
   /** The default implementation does nothing. */
   override fun exitNumberLiteral(ctx: fhirpathParser.NumberLiteralContext) {}
+
+  /** The default implementation does nothing. */
+  override fun enterLongNumberLiteral(ctx: fhirpathParser.LongNumberLiteralContext) {}
+
+  /** The default implementation does nothing. */
+  override fun exitLongNumberLiteral(ctx: fhirpathParser.LongNumberLiteralContext) {}
 
   /** The default implementation does nothing. */
   override fun enterDateLiteral(ctx: fhirpathParser.DateLiteralContext) {}
@@ -224,10 +242,28 @@ internal open class fhirpathBaseListener : fhirpathListener {
   override fun exitFunction(ctx: fhirpathParser.FunctionContext) {}
 
   /** The default implementation does nothing. */
+  override fun enterSortDirectionArgument(ctx: fhirpathParser.SortDirectionArgumentContext) {}
+
+  /** The default implementation does nothing. */
+  override fun exitSortDirectionArgument(ctx: fhirpathParser.SortDirectionArgumentContext) {}
+
+  /** The default implementation does nothing. */
   override fun enterParamList(ctx: fhirpathParser.ParamListContext) {}
 
   /** The default implementation does nothing. */
   override fun exitParamList(ctx: fhirpathParser.ParamListContext) {}
+
+  /** The default implementation does nothing. */
+  override fun enterInstanceSelector(ctx: fhirpathParser.InstanceSelectorContext) {}
+
+  /** The default implementation does nothing. */
+  override fun exitInstanceSelector(ctx: fhirpathParser.InstanceSelectorContext) {}
+
+  /** The default implementation does nothing. */
+  override fun enterInstanceElementSelector(ctx: fhirpathParser.InstanceElementSelectorContext) {}
+
+  /** The default implementation does nothing. */
+  override fun exitInstanceElementSelector(ctx: fhirpathParser.InstanceElementSelectorContext) {}
 
   /** The default implementation does nothing. */
   override fun enterQuantity(ctx: fhirpathParser.QuantityContext) {}

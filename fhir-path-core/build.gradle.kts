@@ -28,7 +28,7 @@ val generateUcumHelpers = tasks.register<UcumHelperGenerationTask>("generateUcum
 
 // Run `./gradlew generateKotlinGrammarSource` to generate parser in `fhirpath/src/commonMain/kotlin`
 val generateKotlinGrammarSource = tasks.register<AntlrKotlinTask>("generateKotlinGrammarSource") {
-    source = fileTree(rootProject.file("third_party/fhirpath-2.0.0")) {
+    source = fileTree(rootProject.file("third_party/fhirpath-3.0.0")) {
         include("**/*.g4")
     }
     packageName = "dev.ohs.fhir.fhirpath.parsers"

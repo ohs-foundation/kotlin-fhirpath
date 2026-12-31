@@ -126,13 +126,20 @@ internal class FhirPathEvaluator(
   override fun visitPolarityExpression(
     ctx: fhirpathParser.PolarityExpressionContext
   ): Collection<Any> {
+    val op = ctx.getChild(0)!!.text
+    if (op == "-") {
+      when (ctx.expression().text) {
+        "2147483648" -> return listOf(Int.MIN_VALUE)
+        "9223372036854775808L" -> return listOf(Long.MIN_VALUE)
+      }
+    }
     val expression = visit(ctx.expression())
     check(expression.size <= 1) {
       "Polarity expression cannot be applied to a collection with more than 1 item"
     }
 
     val item = expression.singleOrNull()?.toFhirPathType(fhirPathTypeResolver) ?: return emptyList()
-    return when (val op = ctx.getChild(0)!!.text) {
+    return when (op) {
       "+" -> {
         when (item) {
           is Int,
@@ -287,6 +294,12 @@ internal class FhirPathEvaluator(
     return visit(ctx.expression())
   }
 
+  override fun visitInstanceSelectorTerm(
+    ctx: fhirpathParser.InstanceSelectorTermContext
+  ): Collection<Any> {
+    error("Instance selectors are not supported")
+  }
+
   // literal
 
   override fun visitBooleanLiteral(ctx: fhirpathParser.BooleanLiteralContext): Collection<Any> {
@@ -306,6 +319,12 @@ internal class FhirPathEvaluator(
     }
   }
 
+  override fun visitLongNumberLiteral(
+    ctx: fhirpathParser.LongNumberLiteralContext
+  ): Collection<Any> {
+    return listOf(ctx.text.removeSuffix("L").toLong())
+  }
+
   override fun visitDateLiteral(ctx: fhirpathParser.DateLiteralContext): Collection<Any> {
     val dateString = ctx.text.removePrefix("@")
     return listOf(FhirPathDate.fromString(dateString))
@@ -322,7 +341,8 @@ internal class FhirPathEvaluator(
   }
 
   override fun visitQuantityLiteral(ctx: fhirpathParser.QuantityLiteralContext): Collection<Any> {
-    val number = FhirPathDecimal.fromString(ctx.quantity().NUMBER().text)
+    val numberText = ctx.quantity().INTEGER()?.text ?: ctx.quantity().DECIMAL()!!.text
+    val number = FhirPathDecimal.fromString(numberText)
     val unit = ctx.quantity().unit()?.text!!
     val pair = (number to unit)
     return listOf(FhirPathQuantity(value = pair.first, unit = pair.second))
@@ -403,7 +423,10 @@ internal class FhirPathEvaluator(
   ): Collection<Any> {
     val context = contextStack.last()
     val functionNode = ctx.function()
-    return when (val functionName = visit(functionNode.identifier()).first() as String) {
+    // In the STU3 grammar, 'sort' has its own rule branch without an identifier node.
+    val identifierNode =
+      functionNode.identifier() ?: return evaluateSort(context, functionNode.sortArgument())
+    return when (val functionName = visit(identifierNode).first() as String) {
       "iif" -> {
         // See
         // [specification](https://hl7.org/fhirpath/STU3/en/#iifcriterion-this--boolean-true-result-this--collection--otherwise-result-this--collection--collection).
@@ -533,46 +556,6 @@ internal class FhirPathEvaluator(
 
         context
       }
-      "sort" -> {
-        // See
-        // [specification](https://hl7.org/fhirpath/STU3/en/#sortkeyselector-this--any-asc--desc--keyselector-this--any-asc--desc---collection).
-        if (context.size <= 1) return context.toList()
-
-        val keySelectors = functionNode.paramList()?.expression() ?: emptyList()
-
-        if (keySelectors.isEmpty()) {
-          // sort() with no arguments: sort by $this ascending
-          context.sortedWith { a, b ->
-            compare(
-              a.toFhirPathType(fhirPathTypeResolver),
-              b.toFhirPathType(fhirPathTypeResolver),
-              fhirPathTypeResolver,
-            ) ?: 0
-          }
-        } else {
-          // sort(key1, -key2, ...) with one or more key selectors, comparing by each key in turn
-          context.sortedWith { a, b ->
-            keySelectors.firstNotNullOfOrNull { selector ->
-              val aKey =
-                evaluateWithThis(a) {
-                  visit(selector).singleOrNull()?.toFhirPathType(fhirPathTypeResolver)
-                }
-              val bKey =
-                evaluateWithThis(b) {
-                  visit(selector).singleOrNull()?.toFhirPathType(fhirPathTypeResolver)
-                }
-              val result =
-                when {
-                  aKey == null && bKey == null -> 0
-                  aKey == null -> -1 // Empty always first per FHIRPath spec
-                  bKey == null -> 1 // Empty always first per FHIRPath spec
-                  else -> compare(aKey, bKey, fhirPathTypeResolver) ?: 0
-                }
-              result.takeIf { it != 0 }
-            } ?: 0
-          }
-        }
-      }
       "is" -> {
         val type =
           fhirPathTypeResolver.resolveFromString(
@@ -615,6 +598,59 @@ internal class FhirPathEvaluator(
           terminologyService,
         )
       }
+    }
+  }
+
+  /**
+   * See
+   * [specification](https://hl7.org/fhirpath/STU3/en/#sortkeyselector-this--any-asc--desc--keyselector-this--any-asc--desc---collection).
+   */
+  private fun evaluateSort(
+    context: Collection<Any>,
+    sortArguments: List<fhirpathParser.SortArgumentContext>,
+  ): Collection<Any> {
+    if (context.size <= 1) return context.toList()
+
+    if (sortArguments.isEmpty()) {
+      // sort() with no arguments: sort by $this ascending
+      return context.sortedWith { a, b ->
+        compare(
+          a.toFhirPathType(fhirPathTypeResolver),
+          b.toFhirPathType(fhirPathTypeResolver),
+          fhirPathTypeResolver,
+        ) ?: 0
+      }
+    }
+
+    val sortKeys =
+      sortArguments.map { arg ->
+        val dirArg = arg as fhirpathParser.SortDirectionArgumentContext
+        // Child 0 is expression(); optional child 1 is the 'asc' or 'desc' direction modifier.
+        val descending = dirArg.getChild(1)?.text == "desc"
+        dirArg.expression() to descending
+      }
+
+    // sort(key1 [asc|desc], key2 [asc|desc], ...) comparing by each key in turn
+    return context.sortedWith { a, b ->
+      sortKeys.firstNotNullOfOrNull { (selector, descending) ->
+        val aKey =
+          evaluateWithThis(a) {
+            visit(selector).singleOrNull()?.toFhirPathType(fhirPathTypeResolver)
+          }
+        val bKey =
+          evaluateWithThis(b) {
+            visit(selector).singleOrNull()?.toFhirPathType(fhirPathTypeResolver)
+          }
+        val ascResult =
+          when {
+            aKey == null && bKey == null -> 0
+            aKey == null -> -1 // Empty is lower than all other values per FHIRPath spec
+            bKey == null -> 1
+            else -> compare(aKey, bKey, fhirPathTypeResolver) ?: 0
+          }
+        val result = if (descending) -ascResult else ascResult
+        result.takeIf { it != 0 }
+      } ?: 0
     }
   }
 
