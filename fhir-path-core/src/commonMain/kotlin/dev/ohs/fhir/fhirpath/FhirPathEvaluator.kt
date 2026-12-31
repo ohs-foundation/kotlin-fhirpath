@@ -71,10 +71,23 @@ internal class FhirPathEvaluator(
   private val rootResource: Any? = resource,
   variables: Map<String, Any?> = emptyMap(),
 ) : fhirpathBaseVisitor<Collection<Any>>() {
-  // Explicit '.' receiver collection pushed by visitInvocationExpression (e.g. `a` in `a.b()`).
+  /**
+   * The receiver collection of the current `.` navigation step (pushed by
+   * [visitInvocationExpression], e.g. `given` when evaluating `given.union(family)`).
+   */
   private val contextStack = ArrayDeque<Collection<Any>>()
-  // Receiver collection for bare invocations without '.' (tracks $this, or coalesce()'s receiver).
+
+  /**
+   * The collection against which bare invocations without a leading `.` are evaluated (e.g.
+   * `family` inside `Patient.name.select(given.union(family))`).
+   *
+   * Normally this is `listOf($this)`, matching [thisStack]. It diverges inside `coalesce()`, which
+   * evaluates its arguments against `coalesce()`'s receiver collection (which may contain multiple
+   * items) without rebinding `$this`.
+   */
   private val implicitContextStack = ArrayDeque<Collection<Any>>()
+
+  /** The current `$this` item for [visitThisInvocation] (rebound only by scoped functions). */
   private val thisStack = ArrayDeque<Any?>()
   private val indexStack = ArrayDeque<Int>()
   private val totalStack = ArrayDeque<Collection<Any>>()
@@ -595,6 +608,7 @@ internal class FhirPathEvaluator(
       "coalesce" -> {
         // See
         // [specification](https://hl7.org/fhirpath/STU3/en/#coalescevalue--collection-value--collection---collection).
+        // Arguments short-circuit and evaluate against `context` without rebinding `$this`.
         val expressions = functionNode.paramList()?.expression() ?: emptyList()
         check(expressions.isNotEmpty()) { "coalesce() requires at least 1 argument" }
         withImplicitContext(context) {
@@ -643,6 +657,10 @@ internal class FhirPathEvaluator(
     return listOf(identifierText.removeSurrounding("`"))
   }
 
+  /**
+   * Returns the receiver collection for [ctx]: [contextStack] when [ctx] follows a `.` (`a.b`), or
+   * [implicitContextStack] when [ctx] is a bare invocation (`b`).
+   */
   private fun invocationContext(ctx: fhirpathParser.InvocationContext): Collection<Any> =
     if (ctx.getParent() is fhirpathParser.InvocationExpressionContext) {
       contextStack.lastOrNull() ?: emptyList()
@@ -650,7 +668,10 @@ internal class FhirPathEvaluator(
       implicitContextStack.lastOrNull() ?: emptyList()
     }
 
-  /** Evaluates a block with the given item pushed onto thisStack and implicitContextStack. */
+  /**
+   * Evaluates [block] with `$this` and the implicit context set to [item] (for non-iterating scoped
+   * functions like `iif` and `sort`).
+   */
   private inline fun <R> evaluateWithThis(item: Any?, block: () -> R): R {
     thisStack.addLast(item)
     implicitContextStack.addLast(listOfNotNull(item))
@@ -662,7 +683,11 @@ internal class FhirPathEvaluator(
     }
   }
 
-  /** Evaluates a block against [items] as the implicit context while preserving `$this`. */
+  /**
+   * Evaluates [block] with bare invocations resolving against [items] while keeping `$this`
+   * unchanged (for `coalesce`, e.g. `Patient.name.coalesce(family)` vs
+   * `Patient.name.coalesce($this)`).
+   */
   private inline fun <R> withImplicitContext(items: Collection<Any>, block: () -> R): R {
     implicitContextStack.addLast(items)
     try {
@@ -672,6 +697,9 @@ internal class FhirPathEvaluator(
     }
   }
 
+  /**
+   * Evaluates [block] for a single item iteration in a scoped function (`where`, `select`, etc.).
+   */
   private inline fun <R> withIterationScope(
     item: Any,
     index: Int,
