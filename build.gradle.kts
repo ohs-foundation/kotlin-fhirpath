@@ -19,9 +19,9 @@ configure<com.diffplug.gradle.spotless.SpotlessExtension> {
         )
     }
 
-    val currentYear = java.time.LocalDate.now().year.toString()
+    val generatedCodeYear = "2026"
     val licenseHeaderTemplate = file("license-header.txt").readText()
-    val generatedLicenseHeader = licenseHeaderTemplate.replace("\$YEAR", currentYear)
+    val generatedLicenseHeader = licenseHeaderTemplate.replace("\$YEAR", generatedCodeYear)
     format("generatedKotlin", com.diffplug.gradle.spotless.KotlinExtension::class.java) {
         target(
             "fhir-path-core/src/commonMain/kotlin/dev/ohs/fhir/fhirpath/ucum/**/*.kt",
