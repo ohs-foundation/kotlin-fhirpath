@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 Open Health Stack Foundation
+ * Copyright 2026-2027 Open Health Stack Foundation
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -39,6 +39,25 @@ private const val PATIENT_JSON =
 
 private const val BUNDLE_JSON = """{ "resourceType": "Bundle", "type": "collection" }"""
 private const val BINARY_JSON = """{ "resourceType": "Binary", "contentType": "text/plain" }"""
+private const val PATIENT_WITH_META_JSON =
+  """
+  {
+    "resourceType": "Patient",
+    "id": "p1",
+    "meta": {
+      "profile": ["http://example.org/StructureDefinition/p"],
+      "tag": [{ "system": "http://example.org/tags", "code": "t1" }]
+    },
+    "text": {
+      "status": "generated",
+      "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">hi</div>"
+    }
+  }
+  """
+
+private const val BUNDLE_WITH_PATIENT_JSON =
+  """{ "resourceType": "Bundle", "id": "b1", "type": "collection", "entry": [{ "resource": $PATIENT_WITH_META_JSON }] }"""
+
 private const val PARAMETERS_JSON =
   """
   {
@@ -149,6 +168,76 @@ class TypeHierarchyTest {
           engine.evaluateExpression("\$this as DomainResource", resource).toList(),
         )
       }
+    }
+  }
+
+  @Test
+  fun `a leading base type name selects the resource like its own type name does`() {
+    val versions =
+      listOf(
+        Triple(
+          engineR4,
+          json.decodeFromString<dev.ohs.fhir.model.r4.Resource>(PATIENT_WITH_META_JSON),
+          json.decodeFromString<dev.ohs.fhir.model.r4.Resource>(BUNDLE_WITH_PATIENT_JSON),
+        ),
+        Triple(
+          engineR4B,
+          json.decodeFromString<dev.ohs.fhir.model.r4b.Resource>(PATIENT_WITH_META_JSON),
+          json.decodeFromString<dev.ohs.fhir.model.r4b.Resource>(BUNDLE_WITH_PATIENT_JSON),
+        ),
+        Triple(
+          engineR5,
+          json.decodeFromString<dev.ohs.fhir.model.r5.Resource>(PATIENT_WITH_META_JSON),
+          json.decodeFromString<dev.ohs.fhir.model.r5.Resource>(BUNDLE_WITH_PATIENT_JSON),
+        ),
+      )
+
+    for ((engine, patient, bundle) in versions) {
+      val profile = "'http://example.org/StructureDefinition/p'"
+      for (path in
+        listOf(
+          "Resource.meta.profile",
+          "DomainResource.meta.profile",
+          "Patient.meta.profile",
+          "meta.profile",
+        )) {
+        assertEquals(listOf(true), engine.evaluateExpression("$path = $profile", patient).toList())
+      }
+      assertEquals(
+        listOf(true),
+        engine.evaluateExpression("Resource.meta.tag.code = 't1'", patient).toList(),
+      )
+      assertEquals(
+        engine.evaluateExpression("meta", patient).toList(),
+        engine.evaluateExpression("Resource.meta", patient).toList(),
+      )
+      assertEquals(
+        engine.evaluateExpression("text", patient).toList(),
+        engine.evaluateExpression("DomainResource.text", patient).toList(),
+      )
+      assertEquals(1, engine.evaluateExpression("DomainResource.text", patient).size)
+      assertEquals(
+        emptyList(),
+        engine.evaluateExpression("Observation.meta.profile", patient).toList(),
+      )
+
+      val entryResource = engine.evaluateExpression("entry.resource", bundle).single()
+      assertEquals(
+        listOf(true),
+        engine.evaluateExpression("Resource.id = 'p1'", entryResource, resource = bundle).toList(),
+      )
+      assertEquals(listOf(true), engine.evaluateExpression("Resource.id = 'b1'", bundle).toList())
+      assertEquals(emptyList(), engine.evaluateExpression("DomainResource.id", bundle).toList())
+
+      // A type name only resolves at the start of an expression, not after a dot.
+      assertEquals(
+        emptyList(),
+        engine.evaluateExpression("Bundle.entry.resource.Resource.id", bundle).toList(),
+      )
+      assertEquals(
+        emptyList(),
+        engine.evaluateExpression("Bundle.entry.resource.Bundle.id", bundle).toList(),
+      )
     }
   }
 

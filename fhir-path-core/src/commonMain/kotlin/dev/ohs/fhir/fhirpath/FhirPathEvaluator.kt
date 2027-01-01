@@ -1,5 +1,5 @@
 /*
- * Copyright 2025-2026 Open Health Stack Foundation
+ * Copyright 2025-2027 Open Health Stack Foundation
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -78,6 +78,12 @@ internal class FhirPathEvaluator(
   private val variables = mutableMapOf<String, Any?>()
 
   @OptIn(ExperimentalTime::class) private var now: Instant = Clock.System.now()
+
+  /** Names of the initial context's type and its base types, e.g. `Patient`, `DomainResource`. */
+  private val contextTypeNames: Set<String> by lazy {
+    val type = context?.let { fhirPathTypeResolver.resolveFromObject(it) }
+    generateSequence(type) { it.baseType }.map { it.typeName }.toSet()
+  }
 
   init {
     if (context != null) {
@@ -369,17 +375,19 @@ internal class FhirPathEvaluator(
 
   override fun visitMemberInvocation(ctx: fhirpathParser.MemberInvocationContext): Collection<Any> {
     val memberName = visit(ctx.identifier()).first() as String
+    val isPathStep = ctx.getParent() is fhirpathParser.InvocationExpressionContext
 
-    // Evaluate to the initial context if it matches the resource type
-    contextStack.firstOrNull()?.singleOrNull()?.let { initialContext ->
-      if (initialContext::class.simpleName == memberName) {
-        return listOf(initialContext)
-      }
+    // A name that does not follow a dot resolves as a type name first. If it names the type of the
+    // initial context or one of its base types, e.g. `Patient` or `Resource` on a Patient, it
+    // evaluates to the initial context. See
+    // [specification](https://hl7.org/fhirpath/STU3/en/#path-selection).
+    if (!isPathStep && memberName in contextTypeNames) {
+      return listOfNotNull(this.context)
     }
 
     // Use $this context if the member invocation is implicit, otherwise use the evaluation context
     val context =
-      if (ctx.getParent() is fhirpathParser.InvocationExpressionContext) {
+      if (isPathStep) {
         contextStack.lastOrNull() ?: emptyList()
       } else {
         thisStack.lastOrNull()?.let { listOf(it) } ?: emptyList()
