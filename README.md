@@ -240,20 +240,26 @@ will return `true`.
 
 #### Date time values with timezone offsets but different precisions
 
-According to the specification, two date time values should be compared at each precision, starting
-from years all the way to seconds. However, this becomes problematic when the date time values at
-hourly precision have half-hour or quarter-hour timezone offsets. Consider `@2025-01-01T00+05:30`
-and `@2025-01-01T00+05:45`. In no timezone can both values still be represented as partial date time
-values at the same precision in order to carry out the comparison algorithm.
+The specification compares two date time values one field at a time, from the year down, after
+converting both to a common offset. The result is `false` at the first field that differs, and `{}`
+when one value has a field the other lacks. This implementation converts both values to the offset
+of the less precise value, so the more precise value keeps all its fields.
 
-Whilst it is possible to implement
-[precision based timing in CQL](https://cql.hl7.org/05-languagesemantics.html#precision-based-timing)
-using intervals, it is not part of the FHIRPath specification. For simplicity, this implementation
-**returns an empty result for comparing partial date time values with timezone offsets**.
+Half-hour and quarter-hour offsets need one more rule. `@2025-01-01T00+05:30` has no whole hour in
+`+05:45` or in UTC, so two hour precision values like these can't be compared hour by hour. They are
+compared as the hours they cover instead, and return `{}` only when those hours overlap.
 
 ```
+@2025-01-01T10+01:00 = @2025-01-01T09Z         // returns true, the offsets differ by a whole hour
+@2025-01-01T10:30+05:30 = @2025-01-01T05:00Z   // returns true
+@2025-01-01T10Z = @2025-01-02T10:00Z           // returns false, the days differ
+@2025-01-01T10Z = @2025-01-01T10:00Z           // returns {}, the minute is missing on one side
+
 // Indian Standard Time (IST) and Nepal Time (NPT)
-@2025-01-01T00+05:30 = @2025-01-01T00+05:45   // returns {}
+@2025-01-01T00+05:30 = @2025-01-01T00+05:45   // returns {}, the hours overlap
+@2025-01-01T00+05:30 = @2025-01-03T00+05:45   // returns false, the hours don't overlap
+@2025-01-01T10+05:30 = @2025-03-01T10+05:45   // returns false, the months differ
+@2025-01-01T00+05:30 < @2025-01-01T02+05:45   // returns true, the hours don't overlap
 ```
 
 ### Date/Time precision

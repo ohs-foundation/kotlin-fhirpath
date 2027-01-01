@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 Open Health Stack Foundation
+ * Copyright 2026-2027 Open Health Stack Foundation
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,10 +16,20 @@
 
 package dev.ohs.fhir.fhirpath
 
+import dev.ohs.fhir.model.r4.Resource
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.serialization.json.Json
 
 private val fhirPathEngine = FhirPathEngine.forR4()
+
+private val json = Json { ignoreUnknownKeys = true }
+
+private val observation: Resource =
+  json.decodeFromString(
+    """{"resourceType": "Observation", "status": "final", "code": {"text": "x"},
+    "effectiveDateTime": "2026-01-01T11:00:00+01:00"}"""
+  )
 
 /**
  * Tests for the equals, not equals and equivalent operators on Date, DateTime and Time values. See
@@ -99,5 +109,129 @@ class DateTimeEqualityTest {
   fun `equivalent on dates and times with different precisions returns false`() {
     assertEquals(listOf(false), evaluate("@2012-01 ~ @2012"))
     assertEquals(listOf(false), evaluate("@T10:30 ~ @T10:30:00"))
+  }
+
+  @Test
+  fun `equals on DateTimes with different offsets compares the instant`() {
+    assertEquals(listOf(true), evaluate("@2026-01-01T10:00:00Z = @2026-01-01T11:00:00+01:00"))
+    assertEquals(listOf(true), evaluate("@2026-01-01T10:30:00+05:30 = @2026-01-01T05:00:00Z"))
+    assertEquals(listOf(false), evaluate("@2026-01-01T10:00:00Z = @2026-01-01T10:00:00+01:00"))
+  }
+
+  @Test
+  fun `equivalent on DateTimes with different offsets compares the instant`() {
+    assertEquals(listOf(true), evaluate("@2026-01-01T10:00:00Z ~ @2026-01-01T11:00:00+01:00"))
+    assertEquals(listOf(true), evaluate("@2026-01-01T10:30:00+05:30 ~ @2026-01-01T05:00:00Z"))
+    assertEquals(listOf(false), evaluate("@2026-01-01T10:00:00Z ~ @2026-01-01T10:00:00+01:00"))
+    assertEquals(listOf(false), evaluate("@2026-01-01T10:00:00Z !~ @2026-01-01T11:00:00+01:00"))
+  }
+
+  @Test
+  fun `equivalent on DateTimes with Z and a zero offset returns true`() {
+    assertEquals(listOf(true), evaluate("@2026-01-01T10:00:00Z ~ @2026-01-01T10:00:00+00:00"))
+  }
+
+  @Test
+  fun `equivalent on DateTimes with the same value and offset returns true`() {
+    assertEquals(listOf(true), evaluate("@2026-01-01T10:00:00+01:00 ~ @2026-01-01T10:00:00+01:00"))
+    assertEquals(listOf(true), evaluate("@2026-01-01T10:00+01:00 ~ @2026-01-01T10:00+01:00"))
+    assertEquals(listOf(true), evaluate("@2026-01-01T10:00:00 ~ @2026-01-01T10:00:00"))
+  }
+
+  @Test
+  fun `equivalent on DateTimes with different precisions returns false`() {
+    assertEquals(listOf(false), evaluate("@2026-01-01T10:00:00Z ~ @2026-01-01T10:00Z"))
+    assertEquals(listOf(false), evaluate("@2026-01-01T10:00:00 ~ @2026-01-01T10:00"))
+    assertEquals(emptyList(), evaluate("@2026-01-01T10:00:00Z = @2026-01-01T10:00Z"))
+  }
+
+  @Test
+  fun `equivalent on a DateTime read from a resource compares the instant`() {
+    assertEquals(
+      listOf(true),
+      fhirPathEngine
+        .evaluateExpression("Observation.effective ~ @2026-01-01T10:00:00Z", observation)
+        .toList(),
+    )
+  }
+
+  @Test
+  fun `equals on partial DateTimes with Z and a zero offset returns true`() {
+    assertEquals(listOf(true), evaluate("@2026-01-01T10:00Z = @2026-01-01T10:00+00:00"))
+    assertEquals(listOf(true), evaluate("@2026-01-01T10:00Z = @2026-01-01T10:00-00:00"))
+    assertEquals(listOf(true), evaluate("@2026-01-01T10+00:00 = @2026-01-01T10-00:00"))
+    assertEquals(listOf(true), evaluate("@2026-01-01T10Z ~ @2026-01-01T10-00:00"))
+  }
+
+  @Test
+  fun `equals on partial DateTimes with the same value and offset returns true`() {
+    assertEquals(listOf(true), evaluate("@2026-01-01T10:00+01:00 = @2026-01-01T10:00+01:00"))
+    assertEquals(listOf(true), evaluate("@2026-01-01T10+05:30 = @2026-01-01T10+05:30"))
+    assertEquals(listOf(false), evaluate("@2026-01-01T10+05:30 = @2026-01-01T11+05:30"))
+  }
+
+  @Test
+  fun `equals on partial DateTimes with different offsets compares the instant`() {
+    assertEquals(listOf(true), evaluate("@2026-01-01T10:00+01:00 = @2026-01-01T09:00Z"))
+    assertEquals(listOf(true), evaluate("@2026-01-01T10+01:00 = @2026-01-01T09Z"))
+    assertEquals(listOf(true), evaluate("@2026-01-01T10:30+05:30 = @2026-01-01T05:00Z"))
+    assertEquals(listOf(true), evaluate("@2026-01-01T00+01:00 = @2025-12-31T23Z"))
+    assertEquals(listOf(false), evaluate("@2026-01-01T10:00+01:00 = @2026-01-01T10:00Z"))
+    assertEquals(listOf(false), evaluate("@2026-01-01T10+01:00 = @2026-01-01T10Z"))
+  }
+
+  @Test
+  fun `equivalent on partial DateTimes with different offsets compares the instant`() {
+    assertEquals(listOf(true), evaluate("@2026-01-01T10:00+01:00 ~ @2026-01-01T09:00Z"))
+    assertEquals(listOf(true), evaluate("@2026-01-01T10+01:00 ~ @2026-01-01T09Z"))
+    assertEquals(listOf(false), evaluate("@2026-01-01T10+01:00 ~ @2026-01-01T10Z"))
+  }
+
+  @Test
+  fun `equals on hour precision DateTimes with no common offset returns empty if the hours overlap`() {
+    assertEquals(emptyList(), evaluate("@2026-01-01T10+05:30 = @2026-01-01T04Z"))
+    assertEquals(emptyList(), evaluate("@2025-01-01T00+05:30 = @2025-01-01T00+05:45"))
+    // @2026-01-01T05+05:30 runs from 23:30 on December 31 to 00:30 on January 1 in UTC
+    assertEquals(emptyList(), evaluate("@2026-01-01T05+05:30 = @2026-01-01T00Z"))
+    assertEquals(listOf(false), evaluate("@2026-01-01T10+05:30 ~ @2026-01-01T04Z"))
+    assertEquals(listOf(false), evaluate("@2025-01-01T00+05:30 ~ @2025-01-01T00+05:45"))
+    assertEquals(listOf(false), evaluate("@2026-01-01T05+05:30 ~ @2026-01-01T00Z"))
+  }
+
+  @Test
+  fun `equals on partial DateTimes with offsets and different precisions returns empty`() {
+    assertEquals(emptyList(), evaluate("@2026-01-01T10:00Z = @2026-01-01T10Z"))
+    assertEquals(emptyList(), evaluate("@2026-01-01T10:00+01:00 = @2026-01-01T09Z"))
+    assertEquals(listOf(false), evaluate("@2026-01-01T10:00Z ~ @2026-01-01T10Z"))
+  }
+
+  @Test
+  fun `equals on partial DateTimes with offsets and different precisions returns false if a higher field differs`() {
+    assertEquals(listOf(false), evaluate("@2026-01-01T10Z = @2026-01-02T10:00Z"))
+    assertEquals(listOf(false), evaluate("@2026-01-01T10+01:00 = @2026-01-01T11:30+01:00"))
+    assertEquals(listOf(false), evaluate("@2026-01-01T10+01:00 = @2026-01-03T10:00Z"))
+    assertEquals(listOf(true), evaluate("@2026-01-01T10Z != @2026-01-02T10:00Z"))
+  }
+
+  @Test
+  fun `equals on hour precision DateTimes with no common offset returns false if the months differ`() {
+    assertEquals(listOf(false), evaluate("@2026-01-01T10+05:30 = @2026-03-01T10Z"))
+    assertEquals(listOf(false), evaluate("@2026-03-01T10Z = @2026-01-01T10+05:30"))
+    assertEquals(listOf(true), evaluate("@2026-01-01T10+05:30 != @2026-03-01T10Z"))
+    assertEquals(listOf(false), evaluate("@2026-01-01T10+05:30 ~ @2026-03-01T10Z"))
+  }
+
+  @Test
+  fun `equals on hour precision DateTimes with no common offset returns false if the hour spans two days`() {
+    // @2026-01-02T05+05:30 runs from 23:30 on January 1 to 00:30 on January 2 in UTC
+    assertEquals(listOf(false), evaluate("@2026-01-02T05+05:30 = @2026-01-01T10Z"))
+    assertEquals(listOf(true), evaluate("@2026-01-02T05+05:30 != @2026-01-01T10Z"))
+  }
+
+  @Test
+  fun `equals on partial DateTimes with and without an offset returns empty`() {
+    assertEquals(emptyList(), evaluate("@2026-01-01T10:00Z = @2026-01-01T10:00"))
+    assertEquals(emptyList(), evaluate("@2026-01-01T10Z = @2026-01-01T10"))
+    assertEquals(listOf(false), evaluate("@2026-01-01T10:00Z ~ @2026-01-01T10:00"))
   }
 }
