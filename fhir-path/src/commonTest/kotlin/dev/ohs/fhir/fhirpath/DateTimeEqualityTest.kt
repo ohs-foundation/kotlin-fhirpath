@@ -229,7 +229,7 @@ class DateTimeEqualityTest {
   }
 
   @Test
-  fun `equals on partial DateTimes with and without an offset returns empty`() {
+  fun `equals on partial DateTimes with and without an offset returns empty if the offset decides`() {
     assertEquals(emptyList(), evaluate("@2026-01-01T10:00Z = @2026-01-01T10:00"))
     assertEquals(emptyList(), evaluate("@2026-01-01T10Z = @2026-01-01T10"))
     assertEquals(listOf(false), evaluate("@2026-01-01T10:00Z ~ @2026-01-01T10:00"))

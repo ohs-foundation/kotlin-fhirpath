@@ -93,42 +93,34 @@ public class FhirPathDateTime(
   }
 
   /**
-   * Compares this value with [other] field by field from the year down, after converting both to a
-   * common timezone offset. See https://hl7.org/fhirpath/N1/#datetime-equality
-   *
-   * Returns null when the order is unknown:
-   * - one value has a field the other lacks,
-   * - exactly one value has a timezone offset, or
-   * - two hour values whose offsets are a fraction of an hour apart cover overlapping hours.
+   * Returns the order of this value and [other], or null when the order is unknown. For example,
+   * `@2026-01-01T10+01:00` and `@2026-01-01T09Z` give 0. See
+   * https://hl7.org/fhirpath/STU3/en/#datetime-equality
    */
   public fun compareTo(other: FhirPathDateTime): Int? {
-    // A value with a timezone offset can't be compared with a value without one.
-    if ((utcOffset == null) != (other.utcOffset == null)) return null
+    if ((utcOffset == null) != (other.utcOffset == null)) {
+      val ordersAtOffsetLimits =
+        listOf(MIN_UTC_OFFSET, MAX_UTC_OFFSET).map {
+          withOffsetIfNone(it).compareTo(other.withOffsetIfNone(it))
+        }
+      return ordersAtOffsetLimits.distinct().singleOrNull()
+    }
 
-    // Hours whose offsets are a fraction of an hour apart have no common hour. Compare the hours
-    // they cover instead. Overlapping hours give null.
-    val offsetGap = (utcOffset?.totalSeconds ?: 0) - (other.utcOffset?.totalSeconds ?: 0)
-    if (precision == Precision.HOUR && other.precision == Precision.HOUR && offsetGap % 3600 != 0) {
+    val bothHours = precision == Precision.HOUR && other.precision == Precision.HOUR
+    val offsetGapSeconds = (utcOffset?.totalSeconds ?: 0) - (other.utcOffset?.totalSeconds ?: 0)
+    if (bothHours && offsetGapSeconds % 3600 != 0) {
       val (start, otherStart) = startInstant() to other.startInstant()
-      return if ((start - otherStart).absoluteValue < 1.hours) null else start.compareTo(otherStart)
+      val hoursOverlap = (start - otherStart).absoluteValue < 1.hours
+      return if (hoursOverlap) null else start.compareTo(otherStart)
     }
 
-    // Use the offset of the less precise value, so the more precise one keeps all its fields. On a
-    // tie, use the smaller offset so that a.compareTo(b) and b.compareTo(a) agree.
-    val offset =
-      minOf(
-          this,
-          other,
-          compareBy<FhirPathDateTime>({ it.precision }, { it.utcOffset?.totalSeconds }),
-        )
-        .utcOffset
-    val fields = fieldsAt(offset)
-    val otherFields = other.fieldsAt(offset)
-    for (i in 0 until maxOf(fields.size, otherFields.size)) {
-      if (i == fields.size || i == otherFields.size) return null
-      compareValues(fields[i], otherFields[i]).let { if (it != 0) return it }
-    }
-    return 0
+    val lessPrecise =
+      minOf(this, other, compareBy({ it.precision }, { it.utcOffset?.totalSeconds }))
+    val fields = fieldsAt(lessPrecise.utcOffset)
+    val otherFields = other.fieldsAt(lessPrecise.utcOffset)
+    val fieldOrders = fields.zip(otherFields) { a, b -> compareValues(a, b) }
+    val sameFieldCount = fields.size == otherFields.size
+    return fieldOrders.firstOrNull { it != 0 } ?: if (sameFieldCount) 0 else null
   }
 
   /**
@@ -143,6 +135,11 @@ public class FhirPathDateTime(
     val startFields = listOf(start.year, start.month.number, start.day, start.hour, start.minute)
     return startFields.take(fields.size) + listOfNotNull(second)
   }
+
+  /** Returns this value with [offset] if it has no offset, or this value unchanged. */
+  private fun withOffsetIfNone(offset: UtcOffset) =
+    if (utcOffset != null) this
+    else FhirPathDateTime(year, month, day, hour, minute, second, offset)
 
   /** Returns the instant this value starts at. A missing minute counts as zero. */
   @OptIn(ExperimentalTime::class)
@@ -176,6 +173,10 @@ public class FhirPathDateTime(
     "FhirPathDateTime(year=$year, month=$month, day=$day, hour=$hour, minute=$minute, second=$second, utcOffset=$utcOffset)"
 
   public companion object {
+    // The offsets FHIR allows in dateTime and instant, https://hl7.org/fhir/datatypes.html#dateTime
+    internal val MIN_UTC_OFFSET = UtcOffset(hours = -14)
+    internal val MAX_UTC_OFFSET = UtcOffset(hours = 14)
+
     public fun fromString(string: String): FhirPathDateTime {
       val regex =
         Regex(

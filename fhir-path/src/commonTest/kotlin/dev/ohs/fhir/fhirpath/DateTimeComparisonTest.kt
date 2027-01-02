@@ -16,20 +16,25 @@
 
 package dev.ohs.fhir.fhirpath
 
+import dev.ohs.fhir.model.r4.Resource
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.serialization.json.Json
 
 private val fhirPathEngine = FhirPathEngine.forR4()
+
+private val patient: Resource =
+  Json.decodeFromString("""{"resourceType": "Patient", "birthDate": "1974-12-25"}""")
 
 /**
  * Tests for the comparison operators on DateTime values with timezone offsets, and for the field by
  * field comparison they share with the equals and equivalent operators. See
- * [specification](https://hl7.org/fhirpath/N1/#comparison).
+ * [specification](https://hl7.org/fhirpath/STU3/en/#comparison).
  */
 class DateTimeComparisonTest {
 
   private fun evaluate(expression: String) =
-    fhirPathEngine.evaluateExpression(expression, null).toList()
+    fhirPathEngine.evaluateExpression(expression, patient).toList()
 
   @Test
   fun `comparison on partial DateTimes with different offsets compares the instant`() {
@@ -101,6 +106,37 @@ class DateTimeComparisonTest {
     assertStopsBeforeMissingField("@2026-01-01T05+05:30", "@2026-01-01T01Z")
   }
 
+  @Test
+  fun `comparison on a date and now orders them if every offset agrees`() {
+    assertStopsBeforeMissingField("Patient.birthDate", "now()")
+    assertEquals(listOf(true), evaluate("now() > Patient.birthDate"))
+  }
+
+  @Test
+  fun `comparison on DateTimes with and without an offset orders them if every offset agrees`() {
+    assertStopsBeforeMissingField("Patient.birthDate", "@1975-01-01T10Z")
+    // @2026-01-02T00:00:00 is 10:00 on January 1 in UTC at the earliest, at +14:00
+    assertStopsBeforeMissingField("@2026-01-01T09:59:59Z", "@2026-01-02T00:00:00")
+    // @2026-01-01T00:00:00 is 14:00 on January 1 in UTC at the latest, at -14:00
+    assertStopsBeforeMissingField("@2026-01-01T00:00:00", "@2026-01-01T14:00:01Z")
+    // @2026-01-01 runs from 10:00 on December 31 to 14:00 on January 2 in UTC across all offsets
+    assertStopsBeforeMissingField("@2025-12-31T09:59:59Z", "@2026-01-01")
+    assertStopsBeforeMissingField("@2026-01-01", "@2026-01-02T14:00:00Z")
+  }
+
+  @Test
+  fun `comparison on DateTimes with and without an offset returns empty if the offset decides`() {
+    assertDependsOnOffset("@2026-01-01T10:00:00Z", "@2026-01-01T10:00:00")
+    assertDependsOnOffset("Patient.birthDate", "@1974-12-25T10:00:00Z")
+    // 08:00 on December 24 at -14:00, 12:00 on December 25 at +14:00
+    assertDependsOnOffset("Patient.birthDate", "@1974-12-24T22:00:00Z")
+    // Exactly 14 hours apart, so equal at one end of the offsets
+    assertDependsOnOffset("@2026-01-01T10:00:00Z", "@2026-01-02T00:00:00")
+    assertDependsOnOffset("@2026-01-01T00:00:00", "@2026-01-01T14:00:00Z")
+    assertDependsOnOffset("@2025-12-31T10:00:00Z", "@2026-01-01")
+    assertDependsOnOffset("@2026-01-01", "@2026-01-02T13:59:59Z")
+  }
+
   /**
    * Asserts the results for [earlier] and [later], which differ before either runs out of fields.
    */
@@ -109,5 +145,13 @@ class DateTimeComparisonTest {
     assertEquals(listOf(false), evaluate("$earlier ~ $later"))
     assertEquals(listOf(true), evaluate("$earlier < $later"))
     assertEquals(listOf(false), evaluate("$earlier >= $later"))
+  }
+
+  /** Asserts the results for [left] and [right], whose order depends on the missing offset. */
+  private fun assertDependsOnOffset(left: String, right: String) {
+    assertEquals(emptyList(), evaluate("$left = $right"))
+    assertEquals(listOf(false), evaluate("$left ~ $right"))
+    assertEquals(emptyList(), evaluate("$left < $right"))
+    assertEquals(emptyList(), evaluate("$left >= $right"))
   }
 }
