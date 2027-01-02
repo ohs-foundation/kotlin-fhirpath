@@ -1,5 +1,5 @@
 /*
- * Copyright 2025-2026 Open Health Stack Foundation
+ * Copyright 2025-2027 Open Health Stack Foundation
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -19,13 +19,6 @@ package dev.ohs.fhir.fhirpath.functions
 import dev.ohs.fhir.fhirpath.toFhirPathType
 import dev.ohs.fhir.fhirpath.types.FhirPathTypeResolver
 import kotlin.math.min
-
-/**
- * Makes the dot match all characters, including line breaks.
- *
- * See https://www.regular-expressions.info/modifiers.html.
- */
-internal const val SINGLE_LINE_MODE_REGEX_PREFIX = "(?s)"
 
 /** See [specification](https://hl7.org/fhirpath/STU3/en/#indexofsubstring--string--integer). */
 internal fun Collection<Any>.indexOf(
@@ -325,7 +318,13 @@ internal fun Any.unwrapString(fhirPathTypeResolver: FhirPathTypeResolver): Strin
   }
 }
 
-private fun String.toSingleLineModeRegex(): Regex = "$SINGLE_LINE_MODE_REGEX_PREFIX$this".toRegex()
+/**
+ * Compiles the pattern in single line mode, so the dot also matches line breaks.
+ *
+ * Uses a scoped `(?s:...)` group, not a leading `(?s)`, because JavaScript only accepts the scoped
+ * form (ES2025). See https://www.regular-expressions.info/modifiers.html.
+ */
+private fun String.toSingleLineModeRegex(): Regex = "(?s:$this)".toRegex()
 
 /** Converts a UTF-8 string to a lowercase hexadecimal representation (2 hex digits per byte). */
 private fun hexEncode(input: String): String =
