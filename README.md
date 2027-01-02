@@ -205,55 +205,56 @@ especially around the handling of timezones and date time values with different 
 
 #### Date time values without timezone offset
 
-The FHIRPath specification allows implementations to provide a default timezone offset for date time
-values that do not have one. See the relevant sections on
+The FHIRPath specification lets implementations pick a default timezone offset for date time values
+that don't have one. See the sections on
 [equality](https://hl7.org/fhirpath/STU3/en/#datetime-equality),
 [equivalence](https://hl7.org/fhirpath/STU3/en/#datetime-equivalence), and
 [comparison](https://hl7.org/fhirpath/STU3/en/#comparison).
 
-To prioritize safety and correctness, when comparing date time values without a timezone offset with
-date time values with a timezone offset, this implementation **does not assume a default timezone
-offset** (such as UTC or the system's timezone offset). This is because the data could have
-originated from a different system or context unknown to this implementation, making any "guess"
-potentially incorrect and unsafe.
+This implementation **does not assume a default offset** (such as UTC or the system's offset),
+because the value may come from a system whose offset is unknown. Instead, it compares a value
+without an offset twice, once at -14:00 and once at +14:00, the two ends of the range FHIR allows.
 
-This leads to the following behavior:
-- Equality (`=`, `!=`) and comparison (`<=`, `<`, `>`, `>=`) operators will return an empty result
-`{}` to indicate uncertainty
-- Equivalence (`~`) operator will return `false` since equivalence cannot be proven. Likewise, `!~`
-will return `true`.
+- If both give the same answer, the operators return that answer.
+- Otherwise the answer is unknown. `=`, `!=`, `<`, `<=`, `>` and `>=` return `{}`, `~` returns
+  `false`, and `!~` returns `true`.
 
 ```
-@2025-01-01T00:00:00.0+00:00 = @2025-01-01T00:00:00.0  // returns {} 
-@2025-01-01T00:00:00.0+00:00 ~ @2025-01-01T00:00:00.0  // returns false
+@2025-01-03T00:00:00.0+00:00 > @2025-01-01T00:00:00.0  // returns true, two days apart
+now() > @1974-12-25                                    // returns true
+@2025-01-01T00:00:00.0+00:00 = @2025-01-01T00:00:00.0  // returns {}, the offset decides
 @2025-01-01T00:00:00.0+00:00 > @2025-01-01T00:00:00.0  // returns {}
+@2025-01-01T00:00:00.0+00:00 ~ @2025-01-01T00:00:00.0  // returns false
 ```
 
 > [!NOTE]
-> While comparing two date time values without timezone offset, the implementation will
-> treat them as if they had the same timezone offset. This compromise is made so that local date
-> time values can be compared:
+> Two date time values that both have no offset are compared as if they had the same offset, so
+> local date time values can still be compared:
 >
 > ```
-> @2025-01-01T00:00:00.0 = @2025-01-01T00:00:00.0`  // returns true
+> @2025-01-01T00:00:00.0 = @2025-01-01T00:00:00.0  // returns true
 > ```
 
 #### Date time values with timezone offsets but different precisions
 
-According to the specification, two date time values should be compared at each precision, starting
-from years all the way to seconds. However, this becomes problematic when the date time values at
-hourly precision have half-hour or quarter-hour timezone offsets. Consider `@2025-01-01T00+05:30`
-and `@2025-01-01T00+05:45`. In no timezone can both values still be represented as partial date time
-values at the same precision in order to carry out the comparison algorithm.
+The specification compares two date time values one field at a time, from the year down, after
+converting both to a common offset. The result is `false` at the first field that differs, and `{}`
+when one value runs out of fields before any field differs. This implementation converts both values
+to the offset of the less precise value, so the more precise value keeps all its fields. `~` returns
+`true` only when `=` does, so two values with different precisions are never equivalent.
 
-Whilst it is possible to implement
-[precision based timing in CQL](https://cql.hl7.org/05-languagesemantics.html#precision-based-timing)
-using intervals, it is not part of the FHIRPath specification. For simplicity, this implementation
-**returns an empty result for comparing partial date time values with timezone offsets**.
+Half-hour and quarter-hour offsets need one more rule. `@2025-01-01T00+05:30` has no whole hour in
+`+05:45` or in UTC, so two hour precision values like these can't be compared hour by hour. They are
+compared as the hours they cover instead, and return `{}` only when those hours overlap.
 
 ```
+@2025-01-01T10+01:00 = @2025-01-01T09Z         // returns true, the offsets differ by a whole hour
+@2025-01-01T10Z = @2025-01-02T10:00Z           // returns false, the days differ
+@2025-01-01T10Z = @2025-01-01T10:00Z           // returns {}, the minute is missing on one side
+@2025-01-01T10Z ~ @2025-01-01T10:00Z           // returns false, the precisions differ
+
 // Indian Standard Time (IST) and Nepal Time (NPT)
-@2025-01-01T00+05:30 = @2025-01-01T00+05:45   // returns {}
+@2025-01-01T00+05:30 = @2025-01-01T00+05:45   // returns {}, the hours overlap
 ```
 
 ### Date/Time precision

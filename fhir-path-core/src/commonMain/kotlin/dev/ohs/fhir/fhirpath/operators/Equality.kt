@@ -1,5 +1,5 @@
 /*
- * Copyright 2025-2026 Open Health Stack Foundation
+ * Copyright 2025-2027 Open Health Stack Foundation
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -122,7 +122,6 @@ internal fun itemsEqual(
       leftFhirPath.compareTo(rightFhirPath)?.let { it == 0 }
     }
     leftFhirPath is FhirPathDateTime && rightFhirPath is FhirPathDateTime -> {
-      // TODO: Handle equivalent timezones (+00:00 = -00:00 = Z)
       leftFhirPath.compareTo(rightFhirPath)?.let { it == 0 }
     }
     leftFhirPath is FhirPathTime && rightFhirPath is FhirPathTime -> {
@@ -180,9 +179,7 @@ private fun itemsEquivalent(
       leftFhirPath == rightFhirPath
     }
     leftFhirPath is FhirPathDateTime && rightFhirPath is FhirPathDateTime -> {
-      // TODO: Handle timezone conversion
-      // TODO: Handle equivalent timezones (+00:00 = -00:00 = Z)
-      leftFhirPath == rightFhirPath
+      leftFhirPath.compareTo(rightFhirPath) == 0
     }
     leftFhirPath is FhirPathTime && rightFhirPath is FhirPathTime -> {
       leftFhirPath == rightFhirPath
