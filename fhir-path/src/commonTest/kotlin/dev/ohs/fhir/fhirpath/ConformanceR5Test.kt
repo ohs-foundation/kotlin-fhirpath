@@ -1,5 +1,5 @@
 /*
- * Copyright 2025-2026 Open Health Stack Foundation
+ * Copyright 2025-2027 Open Health Stack Foundation
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -54,7 +54,6 @@ val skippedR5TestCaseToReasonMap =
       "Comparison of two date time values, one with a timezone offset one without",
     "testSubSetOf3" to
       "The input `explanationofbenefit-example.json` cannot be decoded by the R5 model (NullPointerException in kotlin-fhir), so the test runs without its input and crashes.",
-    "testQuantity4" to "https://github.com/FHIR/fhir-test-cases/pull/243",
     "testSubstring10a" to
       "The expression is marked invalid semantic, expecting an error from static analysis. The engine performs no static semantic checking, evaluates the expression, and returns a result instead of erroring.",
     "testNow1" to "As `testDateTimeGreaterThanDate1`",

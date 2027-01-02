@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 Open Health Stack Foundation
+ * Copyright 2026-2027 Open Health Stack Foundation
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -64,6 +64,70 @@ class UcumCanonicalFormTest {
     assertEquals(listOf(false), evaluate("1 month ~ 1 year"))
     assertEquals(listOf(true), evaluate("12 months ~ 1 year"))
     assertEquals(quantity(2_629_800, "'s'"), quantity(1, "'mo'").toEqualCanonicalized())
+  }
+
+  @Test
+  fun equivalenceRoundsInTheLessGranularUnit() {
+    assertEquals(listOf(true), evaluate("4 'g' ~ 4040 'mg'"))
+    assertEquals(listOf(true), evaluate("21 'mm' ~ 2 'cm'"))
+    assertEquals(listOf(true), evaluate("1 '[in_i]' ~ 2.5 'cm'"))
+    assertEquals(listOf(true), evaluate("1 '[gal_us]' ~ 3.785 'L'"))
+    assertEquals(listOf(true), evaluate("1 year ~ 11 months"))
+    assertEquals(listOf(true), evaluate("4 'g' ~ 4000 'mg'"))
+    assertEquals(listOf(true), evaluate("2.1 'cm' ~ 21 'mm'"))
+    assertEquals(listOf(true), evaluate("1 'm' ~ 100 'cm'"))
+    assertEquals(listOf(true), evaluate("1.0 'm' ~ 104 'cm'"))
+    assertEquals(listOf(false), evaluate("1 'g' ~ 1 'm'"))
+    assertEquals(listOf(false), evaluate("4 'g' = 4040 'mg'"))
+  }
+
+  @Test
+  fun convertedValueIsOnlyAsPreciseAsTheConversion() {
+    assertEquals(listOf(true), evaluate("4040 'mg' ~ 4 'g'"))
+    assertEquals(listOf(true), evaluate("1 'mm' ~ 0.0014 'm'"))
+    assertEquals(listOf(false), evaluate("1 'mm' ~ 0.002 'm'"))
+  }
+
+  @Test
+  fun notEquivalentNegatesQuantityEquivalence() {
+    assertEquals(listOf(false), evaluate("4 'g' !~ 4040 'mg'"))
+    assertEquals(listOf(false), evaluate("21 'mm' !~ 2 'cm'"))
+    assertEquals(listOf(false), evaluate("1 '[in_i]' !~ 2.5 'cm'"))
+    assertEquals(listOf(false), evaluate("1 year !~ 11 months"))
+    assertEquals(listOf(true), evaluate("1 'g' !~ 1 'm'"))
+  }
+
+  @Test
+  fun equivalenceConvertsWithoutLosingDigits() {
+    val tiny = "0." + "0".repeat(400) + "1 'g'"
+    val tinyInMilligrams = "0." + "0".repeat(397)
+    val cases =
+      listOf(
+        "1234567890123456 'g' ~ 1234567890123456000 'mg'" to true,
+        "9007199254740993 'kg' ~ 9007199254740993000 'g'" to true,
+        "47839435812.838914 'min' ~ 797323930.2139819 'h'" to true,
+        "0.1 'g' ~ 999.99999999999994 'mg'" to false,
+        "1 'g' ~ 9999.9999999999999 'mg'" to false,
+        "2 'g' ~ 1499.999999999999 'mg'" to false,
+        "100000000000000000 'h' ~ 6000000000000000060 'min'" to false,
+        "1234567.89012345678 'mg' ~ 1234.56789012345999 'g'" to false,
+        "123456789012345678901234567890 'mg' ~ 123456789012345678901234567.89 'g'" to true,
+        "0.666666666666666 'h' ~ 40 'min'" to false,
+        "0.666666666666667 'h' ~ 40 'min'" to true,
+        "4 'g' ~ 4040 'mg'" to true,
+        "21 'mm' ~ 2 'cm'" to true,
+        "1 '[in_i]' ~ 2.5 'cm'" to true,
+        "1 year ~ 11 months" to true,
+        "4 'g' = 4040 'mg'" to false,
+        "2 'g' ~ 1500 'mg'" to true,
+        "1 'g' ~ 1500 'mg'" to false,
+        "-2 'g' ~ -1500 'mg'" to true,
+        "$tiny ~ ${tinyInMilligrams}1 'mg'" to true,
+        "$tiny ~ ${tinyInMilligrams}2 'mg'" to false,
+      )
+    for ((expression, expected) in cases) {
+      assertEquals(listOf(expected), evaluate(expression), expression)
+    }
   }
 
   @Test

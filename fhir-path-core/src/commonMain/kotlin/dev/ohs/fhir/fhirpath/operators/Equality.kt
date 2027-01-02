@@ -1,5 +1,5 @@
 /*
- * Copyright 2025-2026 Open Health Stack Foundation
+ * Copyright 2025-2027 Open Health Stack Foundation
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,6 +17,8 @@
 package dev.ohs.fhir.fhirpath.operators
 
 import com.ionspin.kotlin.bignum.decimal.BigDecimal
+import com.ionspin.kotlin.bignum.decimal.DecimalMode
+import com.ionspin.kotlin.bignum.decimal.RoundingMode
 import dev.ohs.fhir.fhirpath.asComparableOperands
 import dev.ohs.fhir.fhirpath.toEqualCanonicalized
 import dev.ohs.fhir.fhirpath.toEquivalentCanonicalized
@@ -161,17 +163,7 @@ private fun itemsEquivalent(
       leftFhirPath == rightFhirPath
     }
     leftFhirPath is FhirPathDecimal && rightFhirPath is FhirPathDecimal -> {
-      // Determine decimal equivalence to the precision of the less precise operand
-      val minLastDigitPosition =
-        minOf(leftFhirPath.bigDecimal.lastDigitPosition, rightFhirPath.bigDecimal.lastDigitPosition)
-      leftFhirPath.bigDecimal.roundToDigitPosition(
-        minLastDigitPosition,
-        DECIMAL_MODE.roundingMode,
-      ) ==
-        rightFhirPath.bigDecimal.roundToDigitPosition(
-          minLastDigitPosition,
-          DECIMAL_MODE.roundingMode,
-        )
+      decimalsEquivalent(leftFhirPath, rightFhirPath)
     }
     leftFhirPath is Boolean && rightFhirPath is Boolean -> {
       leftFhirPath == rightFhirPath
@@ -188,9 +180,7 @@ private fun itemsEquivalent(
       leftFhirPath == rightFhirPath
     }
     leftFhirPath is FhirPathQuantity && rightFhirPath is FhirPathQuantity -> {
-      with(leftFhirPath.toEquivalentCanonicalized() to rightFhirPath.toEquivalentCanonicalized()) {
-        return first.value == second.value && first.unit!! == second.unit!!
-      }
+      quantitiesEquivalent(leftFhirPath, rightFhirPath)
     }
     // TODO: Handle implicit conversion from Date to DateTime
     // TODO: Handle implicit conversion from Integer and Decimal to Quantity
@@ -198,6 +188,69 @@ private fun itemsEquivalent(
       leftFhirPath == rightFhirPath
     }
   }
+}
+
+/** Whether both decimals are equal once rounded to the precision of the less precise one. */
+private fun decimalsEquivalent(left: FhirPathDecimal, right: FhirPathDecimal): Boolean {
+  val minLastDigitPosition =
+    minOf(left.bigDecimal.lastDigitPosition, right.bigDecimal.lastDigitPosition)
+  return left.bigDecimal.roundToDigitPosition(minLastDigitPosition, DECIMAL_MODE.roundingMode) ==
+    right.bigDecimal.roundToDigitPosition(minLastDigitPosition, DECIMAL_MODE.roundingMode)
+}
+
+/**
+ * See [specification](https://hl7.org/fhirpath/STU3/en/#quantity-equivalence).
+ *
+ * A value converted to the less granular unit is as precise as the digits the conversion produces.
+ */
+private fun quantitiesEquivalent(left: FhirPathQuantity, right: FhirPathQuantity): Boolean {
+  if (left.toEquivalentCanonicalized().unit != right.toEquivalentCanonicalized().unit) return false
+  val scale = maxOf(left.unitScale(), right.unitScale())
+  return decimalsEquivalent(left.valueIn(scale, right.value!!), right.valueIn(scale, left.value!!))
+}
+
+/** The size of this quantity's unit, in canonical units. */
+private fun FhirPathQuantity.unitScale(): FhirPathDecimal =
+  FhirPathQuantity(value = FhirPathDecimal.ONE, unit = unit).toEquivalentCanonicalized().value!!
+
+/**
+ * This quantity's value in the unit of size [scale], to be compared with [other]. The comparison
+ * rounds it at the last digit position of [other] at the finest.
+ */
+private fun FhirPathQuantity.valueIn(scale: FhirPathDecimal, other: FhirPathDecimal) =
+  if (unitScale() == scale) value!!
+  else exactQuotient(toEquivalentCanonicalized().value!!, scale, other.bigDecimal.lastDigitPosition)
+
+/**
+ * Divides [dividend] by [divisor] for `~`, which then rounds the quotient at [digitPosition] or
+ * coarser (see [lastDigitPosition]).
+ *
+ * Plain decimal division keeps 15 significant digits and rounds the rest, so `~` would round twice
+ * and can get the wrong answer. In `2 'g' ~ 1499.999999999999 'mg'` the milligrams are just under
+ * 1.5 g, so they should round to 1 g. A 15 digit division gives 1.50000000000000 instead, and that
+ * rounds to 2 g.
+ *
+ * So this keeps the digits down to one place past [digitPosition] and cuts the rest instead of
+ * rounding it.
+ * - If nothing was cut, the quotient is exact and keeps its own precision, like 4040 mg = 4.04 g.
+ * - If digits were cut, a 1 goes after the last kept digit, so 1.499999999999999 becomes 1.41. It
+ *   still rounds to 1. The 1 marks that digits are missing, so `~` doesn't treat the quotient as a
+ *   short exact number with less precision than it has.
+ */
+private fun exactQuotient(
+  dividend: FhirPathDecimal,
+  divisor: FhirPathDecimal,
+  digitPosition: Long,
+): FhirPathDecimal {
+  val n = dividend.bigDecimal
+  val d = divisor.bigDecimal
+  val digits = maxOf(1, digitPosition + 1 + minOf(0, n.exponent - d.exponent))
+  val quotient = n.divide(d, DecimalMode(digits, RoundingMode.TOWARDS_ZERO))
+  if (quotient.multiply(d, DecimalMode.DEFAULT) == n) {
+    return FhirPathDecimal.fromString(quotient.toPlainString())
+  }
+  val sticky = BigDecimal.fromIntWithExponent(quotient.signum(), quotient.exponent - digits)
+  return FhirPathDecimal.fromBigDecimal(quotient.add(sticky, DecimalMode.DEFAULT))
 }
 
 /** See [specification](https://hl7.org/fhirpath/STU3/en/#string-equivalence). */
